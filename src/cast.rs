@@ -613,3 +613,104 @@ fn test_cast_sizes() {
         assert_eq!(wide.to_i64(), 50);
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Float, FP16, FP64, RoundingMode};
+
+    const FP16_MAX: f64 = 65504.0;
+
+    // 辅助：将 f64 先转为 FP64，再以指定舍入模式转为 FP16
+    fn cast_f64_to_fp16(val: f64, rm: RoundingMode) -> Float {
+        let src = Float::from_f64(val).cast(FP64);
+        src.cast_with_rm(FP16, rm)
+    }
+
+    // ---- 上溢测试 ----
+
+    #[test]
+    fn overflow_positive_zero_mode() {
+        let res = cast_f64_to_fp16(1e5, RoundingMode::Zero);
+        assert!(!res.is_inf());
+        assert_eq!(res.as_f64(), FP16_MAX);
+    }
+
+    #[test]
+    fn overflow_positive_positive_mode() {
+        let res = cast_f64_to_fp16(1e5, RoundingMode::Positive);
+        assert!(res.is_inf() && !res.is_negative());
+    }
+
+    #[test]
+    fn overflow_positive_negative_mode() {
+        let res = cast_f64_to_fp16(1e5, RoundingMode::Negative);
+        assert!(!res.is_inf());
+        assert_eq!(res.as_f64(), FP16_MAX);
+    }
+
+    #[test]
+    fn overflow_negative_zero_mode() {
+        let res = cast_f64_to_fp16(-1e5, RoundingMode::Zero);
+        assert!(!res.is_inf());
+        assert_eq!(res.as_f64(), -FP16_MAX);
+    }
+
+    #[test]
+    fn overflow_negative_positive_mode() {
+        let res = cast_f64_to_fp16(-1e5, RoundingMode::Positive);
+        assert!(!res.is_inf());
+        assert_eq!(res.as_f64(), -FP16_MAX);
+    }
+
+    #[test]
+    fn overflow_negative_negative_mode() {
+        let res = cast_f64_to_fp16(-1e5, RoundingMode::Negative);
+        assert!(res.is_inf() && res.is_negative());
+    }
+
+    // ---- 下溢测试 ----
+
+    #[test]
+    fn underflow_positive_zero_mode() {
+        let res = cast_f64_to_fp16(1e-10, RoundingMode::Zero);
+        assert!(res.is_zero() && !res.is_negative());
+    }
+
+    #[test]
+    fn underflow_positive_positive_mode() {
+        let res = cast_f64_to_fp16(1e-10, RoundingMode::Positive);
+        // 向正无穷舍入，正数会保留最小次规格化数（非零）
+        let v = res.as_f64();
+        assert!(v > 0.0 && v < 1e-5); // 极小正数
+    }
+
+    #[test]
+    fn underflow_positive_negative_mode() {
+        let res = cast_f64_to_fp16(1e-10, RoundingMode::Negative);
+        // 向负无穷舍入，正数下溢到 +0
+        assert!(res.is_zero() && !res.is_negative());
+    }
+
+    #[test]
+    fn underflow_negative_zero_mode() {
+        let res = cast_f64_to_fp16(-1e-10, RoundingMode::Zero);
+        assert!(res.is_zero() && res.is_negative());
+    }
+
+    #[test]
+    fn underflow_negative_positive_mode() {
+        let res = cast_f64_to_fp16(-1e-10, RoundingMode::Positive);
+        // 向正无穷舍入，负数下溢到 -0
+        assert!(res.is_zero() && res.is_negative());
+    }
+
+    #[test]
+    fn underflow_negative_negative_mode() {
+        let res = cast_f64_to_fp16(-1e-10, RoundingMode::Negative);
+        // 向负无穷舍入，负数保留最小负次规格化数
+        let v = res.as_f64();
+        assert!(v < 0.0 && v > -1e-5);
+    }
+}

@@ -131,6 +131,8 @@ mod operations;
 mod string;
 mod utils;
 
+mod ieeefloat;
+
 pub use self::bigint::BigInt;
 pub use self::float::Float;
 pub use self::float::RoundingMode;

@@ -455,7 +455,7 @@ impl Float {
             self.sem,
             self.sign,
             bounds.1,
-            BigInt::all1s(self.get_mantissa_len()),
+            BigInt::all1s(self.get_mantissa_len() + 1),
         );
 
         *self = match rm {

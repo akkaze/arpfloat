@@ -480,6 +480,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#6-roundingmode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. RoundingMode 决定溢出与饱和
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. RoundingMode 决定溢出与饱和">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        饱和测试与示例
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -637,6 +665,34 @@
     <span class="md-ellipsis">
       
         可重复测试
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-roundingmode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. RoundingMode 决定溢出与饱和
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. RoundingMode 决定溢出与饱和">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        饱和测试与示例
       
     </span>
   </a>
@@ -922,6 +978,79 @@ python<span class="w"> </span>examples/mixed_mul.py
 <li><code>test_mixed_mul_matches_fma_with_positive_zero</code> 验证 FMA+0 位级等价及零符号。</li>
 <li><code>test_int_fma_rounds_only_once</code> 构造“先舍入乘积会得到 0，而真正 FMA 得到非零”的回归用例。</li>
 <li>Python 文件 <code>tests/test_numeric_formats.py</code> 提供对应的跨版本 ABI3 测试。</li>
+</ul>
+<h2 id="6-roundingmode">6. RoundingMode 决定溢出与饱和</h2>
+<p>浮点饱和不引入独立模式，而是目标 <code>Semantics</code> 中 <code>RoundingMode</code> 的溢出结果。设目标格式最大有限值为 <span class="arithmatex">\(M\)</span>：</p>
+<table>
+<thead>
+<tr>
+<th>RoundingMode</th>
+<th>正溢出</th>
+<th>负溢出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>None</code>（Rust）</td>
+<td><span class="arithmatex">\(+\infty\)</span></td>
+<td><span class="arithmatex">\(-\infty\)</span></td>
+</tr>
+<tr>
+<td><code>NearestTiesToEven</code></td>
+<td><span class="arithmatex">\(+\infty\)</span></td>
+<td><span class="arithmatex">\(-\infty\)</span></td>
+</tr>
+<tr>
+<td><code>NearestTiesToAway</code></td>
+<td><span class="arithmatex">\(+\infty\)</span></td>
+<td><span class="arithmatex">\(-\infty\)</span></td>
+</tr>
+<tr>
+<td><code>Zero</code></td>
+<td><span class="arithmatex">\(M\)</span></td>
+<td><span class="arithmatex">\(-M\)</span></td>
+</tr>
+<tr>
+<td><code>Positive</code></td>
+<td><span class="arithmatex">\(+\infty\)</span></td>
+<td><span class="arithmatex">\(-M\)</span></td>
+</tr>
+<tr>
+<td><code>Negative</code></td>
+<td><span class="arithmatex">\(M\)</span></td>
+<td><span class="arithmatex">\(-\infty\)</span></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>Zero</code> 是双向有限饱和；<code>Positive</code> 和 <code>Negative</code> 只在背向舍入方向的一侧饱和。</li>
+<li>Python <code>Semantics</code> 接受表中除 <code>None</code> 外的五个字符串。</li>
+<li>本文示例使用 <code>Semantics::new(2,2,rm)</code>，其 <span class="arithmatex">\(M=3\)</span>；不同格式的 <span class="arithmatex">\(M\)</span> 由指数和精度决定。</li>
+</ul>
+<p>三类操作的判定位置不同：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\text{mul:}\quad &amp;p=\operatorname{Round}_{Prod}(a\cdot b)\\
+\text{非融合 mac:}\quad &amp;p=\operatorname{Round}_{Prod}(a\cdot b),\qquad
+ r=\operatorname{Round}_{Acc}(acc+p)\\
+\text{融合 fma:}\quad &amp;r=\operatorname{Round}_{Acc}(acc+a\cdot b)
+\end{aligned}
+\]</div>
+<ul>
+<li>纯混合乘法由 <code>Prod</code> 决定；它等价于同格式 <code>+0</code> 累加器下的 FMA。</li>
+<li>非融合 MAC 有两次舍入。中间乘积一旦成为 Infinity，<code>Acc</code> 的有限饱和无法将其恢复。</li>
+<li>融合 FMA 没有中间乘积舍入，最终溢出完全由 <code>Acc</code> 的 <code>RoundingMode</code> 决定。</li>
+<li>当 <code>Prod</code> 与 <code>Acc</code> 格式相同时，非融合 MAC 和融合 FMA 的溢出方向规则相同，但普通有限值仍可能因舍入次数不同而不同。</li>
+</ul>
+<h3 id="_3">饱和测试与示例</h3>
+<div class="highlight"><pre><span></span><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--test<span class="w"> </span>rounding_saturation
+cargo<span class="w"> </span>run<span class="w"> </span>--example<span class="w"> </span>rounding_saturation
+python<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>tests.test_numeric_formats.RoundingSaturationTests<span class="w"> </span>-v
+</code></pre></div>
+<ul>
+<li>Rust 测试覆盖六种模式、正负溢出、Float×Float、Int×Float、非融合 MAC 和融合 FMA。</li>
+<li>专门测试 <code>Prod=Nearest</code>、<code>Acc=Zero</code> 时中间乘积已经溢出为 Infinity 的不可恢复情况。</li>
+<li>示例实际打印 <code>64×64</code> 和 <code>3+1×1</code> 在各模式下的 Infinity 或最大有限值结果。</li>
 </ul>
 
 

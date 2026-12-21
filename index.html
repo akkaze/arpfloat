@@ -499,12 +499,12 @@
 </ul>
 <h2 id="_2">快速开始</h2>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">arpfloat</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">FP16</span><span class="p">,</span> <span class="n">FP32</span><span class="p">,</span> <span class="n">INT4</span><span class="p">,</span> <span class="n">INT32</span><span class="p">,</span> <span class="n">UINT4</span><span class="p">,</span>
-    <span class="n">Int</span><span class="p">,</span> <span class="n">Semantics</span><span class="p">,</span> <span class="n">fp64</span><span class="p">,</span> <span class="n">int_mul</span><span class="p">,</span> <span class="n">mixed_mul</span><span class="p">,</span>
+    <span class="n">FP16</span><span class="p">,</span> <span class="n">FP32</span><span class="p">,</span> <span class="n">INT32</span><span class="p">,</span>
+    <span class="n">Int</span><span class="p">,</span> <span class="n">Semantics</span><span class="p">,</span> <span class="n">fp64</span><span class="p">,</span> <span class="n">i4</span><span class="p">,</span> <span class="n">u4</span><span class="p">,</span> <span class="n">int_mul</span><span class="p">,</span> <span class="n">mixed_mul</span><span class="p">,</span>
 <span class="p">)</span>
 
-<span class="n">int4_result</span> <span class="o">=</span> <span class="n">int_mul</span><span class="p">(</span><span class="n">Int</span><span class="p">(</span><span class="n">INT4</span><span class="p">,</span> <span class="o">-</span><span class="mi">8</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">0.75</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span>
-<span class="n">uint4_result</span> <span class="o">=</span> <span class="n">int_mul</span><span class="p">(</span><span class="n">Int</span><span class="p">(</span><span class="n">UINT4</span><span class="p">,</span> <span class="mi">15</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">0.75</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span>
+<span class="n">int4_result</span> <span class="o">=</span> <span class="n">int_mul</span><span class="p">(</span><span class="n">i4</span><span class="p">(</span><span class="o">-</span><span class="mi">8</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">0.75</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span>
+<span class="n">uint4_result</span> <span class="o">=</span> <span class="n">int_mul</span><span class="p">(</span><span class="n">u4</span><span class="p">(</span><span class="mi">15</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">0.75</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span>
 <span class="n">fp16_result</span> <span class="o">=</span> <span class="n">mixed_mul</span><span class="p">(</span>
     <span class="n">fp64</span><span class="p">(</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">FP32</span>
 <span class="p">)</span>
@@ -524,6 +524,7 @@
 <ul>
 <li>乘法输入保持各自格式，结果格式由第三个参数显式指定。</li>
 <li><code>int_mul</code> 同时接受有符号和无符号整数。</li>
+<li><code>i4(value)</code> / <code>u4(value)</code> 是 <code>Int(INT4, value)</code> / <code>Int(UINT4, value)</code> 的快捷写法。</li>
 <li>每条路径都严格位级等价于对应目标格式下的 <code>FMA(a, b, +0)</code>。</li>
 </ul>
 <h2 id="ieee-754">IEEE 754 位转换</h2>

@@ -769,7 +769,7 @@ x=(-1)^sM2^e,\qquad 2^{p-1}\leq M&lt;2^p,
 <li>三个操作数可以具有不同格式，目标格式由 <code>Semantics</code> 明确指定。</li>
 <li><code>int_mul</code> 同时接受有符号和无符号整数。</li>
 <li><code>i4(value)</code> / <code>u4(value)</code> 是 <code>Int(INT4, value)</code> / <code>Int(UINT4, value)</code> 的快捷写法。</li>
-<li>每条纯乘法路径都严格位级等价于对应目标格式下的 <code>FMA(a,b,+0)</code>。</li>
+<li>非零纯乘法严格位级等价于对应目标格式下的 <code>FMA(a,b,+0)</code>；零乘法遵循 IEEE 的操作数符号异或，可能与 FMA 的零符号不同。</li>
 </ul>
 <h2 id="_4">三个容易混淆的概念</h2>
 <h3 id="exp-ieee">内部 exp 约定不同，但保持 IEEE 等价位一致</h3>

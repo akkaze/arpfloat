@@ -872,12 +872,16 @@ ab=(-1)^{\sigma\oplus s_b}(A M_b)2^{e_b}.
 <div class="arithmatex">\[
 \operatorname{mul}_{P}(a,b)=\mathcal R_{P,r_P}(ab).
 \]</div>
-<p>它等价于同格式正零累加器下的 FMA：</p>
+<p>对于非零结果，它等价于同格式正零累加器下的 FMA：</p>
 <div class="arithmatex">\[
 \mathcal R_{P,r_P}(ab)
-=\mathcal R_{P,r_P}(+0+ab).
+=\mathcal R_{P,r_P}(+0+ab),\qquad ab\neq0.
 \]</div>
-<p>对于相反符号的两个零，最终零符号由舍入模式决定；最近舍入等默认模式下结果为正零，详见<a href="#6">零符号规则</a>。</p>
+<p>零乘法必须遵守 IEEE 乘法的符号异或规则：</p>
+<div class="arithmatex">\[
+\operatorname{sign}(\operatorname{mul}(a,b))=s_a\oplus s_b.
+\]</div>
+<p><code>FMA(a,b,+0)</code> 则遵守零加法规则，所以两者在零符号上可能不同。例如最近舍入下 <code>mul(-0,1)=-0</code>，而 <code>fma(-0,1,+0)=+0</code>。</p>
 <h2 id="4-mac-fma">4. 非融合 MAC 与融合 FMA</h2>
 <h3 id="mac">非融合 MAC</h3>
 <p>默认 <code>Arithmetic::mac</code> 明确执行两次舍入：</p>
@@ -949,7 +953,7 @@ ab=(2^{24}+1)(1+2^{-23})
 <ul>
 <li>需要逐条乘加时，可使用 <code>Arithmetic::mac</code>。</li>
 <li>需要融合语义时，使用 <code>Float::fma</code> / <code>Float::int_fma</code>。</li>
-<li>纯乘法使用同格式 <span class="arithmatex">\(+0\)</span> FMA，不会产生额外的中间舍入。</li>
+<li>非零纯乘法复用同格式 <span class="arithmatex">\(+0\)</span> FMA 的精确计算路径，不会产生额外中间舍入；零乘法单独遵循 IEEE 有符号零规则。</li>
 </ul>
 <h2 id="6">6. 特殊值和零符号</h2>
 <table>
@@ -979,6 +983,10 @@ ab=(2^{24}+1)(1+2^{-23})
 <tr>
 <td>累加器为 Infinity 且不与乘积冲突</td>
 <td>保留累加器 Infinity</td>
+</tr>
+<tr>
+<td>纯乘法结果为零</td>
+<td>符号为 <span class="arithmatex">\(s_a\oplus s_b\)</span></td>
 </tr>
 <tr>
 <td>乘积为零且累加器非零</td>

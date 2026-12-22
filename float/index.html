@@ -916,8 +916,10 @@ E_T\!\left(D_T(a)\odot_{\mathrm{ARP}}D_T(b)\right)
 <li>FP16 全部 <span class="arithmatex">\(2^{16}\)</span> 个位模式的导入/导出往返。</li>
 <li>FP32 已知位模式和随机算术测试。</li>
 <li>FP128 任意精度位串往返。</li>
-<li>混合乘法与同目标格式 <code>FMA(a,b,+0)</code> 的位级等价测试。</li>
+<li>非零混合乘法与同目标格式 <code>FMA(a,b,+0)</code> 的位级等价测试，以及零乘法的 IEEE 符号测试。</li>
+<li><code>tests/ieee754_conformance.rs</code> 使用本机 FP32/FP64 作为独立参考，对加、减、乘、除、FMA 和格式转换执行特殊值组合及随机位模式差分测试。</li>
 </ul>
+<p>差分回归还覆盖两个容易出错的边界：相反符号零在加减法中的结果符号，以及最小/最大非规格化数相除。后者要求先把有效数左移对齐，同时<strong>减小</strong>内部指数，确保 <span class="arithmatex">\(M2^e\)</span> 保持不变。</p>
 <div class="admonition note">
 <p class="admonition-title">等价范围</p>
 <p>NaN 的任意原始 payload 会被规范化，因此不属于逐位 payload 保留范围。自定义非 IEEE 格式使用相同的精确计算与舍入框架，但没有对应的标准 IEEE 位编码可供比较。</p>

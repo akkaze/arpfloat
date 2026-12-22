@@ -753,12 +753,12 @@ u-2^N,&amp;t=\mathrm{signed}\ \land\ u\geq2^{N-1}.
 \end{cases}
 \]</div>
 <p>因此：</p>
-<p>[
-\operatorname{wrap}<em 4_mathrm_unsigned="4,\mathrm{unsigned">{4,\mathrm{signed}}(15)=15-16=-1,
-]
-[
-\operatorname{wrap}</em>(-1)=(-1)\bmod16=15.
-]}</p>
+<div class="arithmatex">\[
+\operatorname{wrap}_{4,\mathrm{signed}}(15)=15-16=-1,
+\]</div>
+<div class="arithmatex">\[
+\operatorname{wrap}_{4,\mathrm{unsigned}}(-1)=(-1)\bmod16=15.
+\]</div>
 <ul>
 <li>这一步是<strong>构造语义</strong>，不是饱和。</li>
 <li>内部不保留“负零”：零的幅度为零，符号被规范化。</li>
@@ -769,27 +769,27 @@ u-2^N,&amp;t=\mathrm{signed}\ \land\ u\geq2^{N-1}.
 a*b=\operatorname{wrap}_{N,t}(ab).
 \]</div>
 <p>若内部保存符号位 <span class="arithmatex">\(\sigma_a,\sigma_b\)</span> 和非负幅度 <span class="arithmatex">\(A,B\)</span>，实现相当于：</p>
-<p>[
+<div class="arithmatex">\[
 \sigma_p=\sigma_a\oplus\sigma_b,\qquad P=A\cdot B,
-]
-[
+\]</div>
+<div class="arithmatex">\[
 a*b=\operatorname{wrap}_{N,t}((-1)^{\sigma_p}P).
-]</p>
+\]</div>
 <p><code>BigInt</code> 乘法不会在 INT4 的 4 位处提前截断；只有在精确乘积形成后才按目标语义回绕。</p>
 <h3 id="int4">INT4 示例</h3>
-<p>[
+<div class="arithmatex">\[
 3\cdot5=15,\qquad 15\bmod16=15,
-]
-[
+\]</div>
+<div class="arithmatex">\[
 \operatorname{wrap}_{4,\mathrm{signed}}(15)=-1.
-]</p>
+\]</div>
 <h3 id="uint4">UINT4 示例</h3>
-<p>[
+<div class="arithmatex">\[
 15\cdot15=225=14\cdot16+1,
-]
-[
+\]</div>
+<div class="arithmatex">\[
 \operatorname{wrap}_{4,\mathrm{unsigned}}(225)=1.
-]</p>
+\]</div>
 <h3 id="80">80 位示例</h3>
 <div class="arithmatex">\[
 (2^{70}+1)(2^9+1)

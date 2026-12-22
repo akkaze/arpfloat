@@ -822,6 +822,7 @@
 
 <h1 id="fma">混合精度乘法与 FMA</h1>
 <p>混合精度接口把输入、乘积和累加器视为四个独立类型。这里推导纯乘法、非融合 MAC 和融合 FMA 的数值差异。</p>
+<p>Rust 与 Python 都只暴露 <code>mul</code> 和 <code>fma</code>：Rust 用泛型 <code>MulOperand</code> 在编译期推断操作数类型，Python 在运行时按参数类型推断，因此不需要 <code>int_mul</code>、<code>mixed_mul</code> 这类区分类型和顺序的名字。</p>
 <h2 id="1">1. 四种关联类型</h2>
 <div class="highlight"><pre><span></span><code>A × B → Prod，Acc + Prod → Acc
 </code></pre></div>
@@ -882,15 +883,24 @@ ab=(-1)^{\sigma\oplus s_b}(A M_b)2^{e_b}.
 \operatorname{sign}(\operatorname{mul}(a,b))=s_a\oplus s_b.
 \]</div>
 <p><code>FMA(a,b,+0)</code> 则遵守零加法规则，所以两者在零符号上可能不同。例如最近舍入下 <code>mul(-0,1)=-0</code>，而 <code>fma(-0,1,+0)=+0</code>。</p>
+<p>数值例子：FP16 的 <code>0x3C01</code> 表示 <span class="arithmatex">\(1+2^{-10}\)</span>，自乘的精确值是</p>
+<div class="arithmatex">\[
+(1+2^{-10})^2=1+2^{-9}+2^{-20}=1.0019540786743164\ldots
+\]</div>
+<p>FP16 在 <span class="arithmatex">\(1\)</span> 附近的间隔是 <span class="arithmatex">\(2^{-10}\)</span>，一半是 <span class="arithmatex">\(2^{-11}\)</span>；丢弃的 <span class="arithmatex">\(2^{-20}\)</span> 小于半间隔，因此只舍入一次得到</p>
+<div class="arithmatex">\[
+\mathcal R_{\mathrm{FP16}}\!\left((1+2^{-10})^2\right)=1+2^{-9}=\mathtt{0x3C02}.
+\]</div>
+<p>如果先按某个更窄的格式舍入乘积，再舍入到 FP16，就可能得到不同的位串，这正是 MAC 与 FMA 的差异来源。</p>
 <h2 id="4-mac-fma">4. 非融合 MAC 与融合 FMA</h2>
 <h3 id="mac">非融合 MAC</h3>
 <p>默认 <code>Arithmetic::mac</code> 明确执行两次舍入：</p>
-<p>[
+<div class="arithmatex">\[
 p=\mathcal R_{P,r_P}(ab),
-]
-[
+\]</div>
+<div class="arithmatex">\[
 c'=\mathcal R_{C,r_C}(c+p).
-]</p>
+\]</div>
 <p>若 <span class="arithmatex">\(P\neq C\)</span>，<code>add</code> 在加法前把 <span class="arithmatex">\(p\)</span> 转换到累加器格式：</p>
 <div class="arithmatex">\[
 \hat p=\mathcal R_{C,r_C}(p),
@@ -903,15 +913,15 @@ c'=\mathcal R_{C,r_C}(c+p).
 =\mathcal R_{C,r_C}(c+ab).
 \]</div>
 <p>精确乘积先与 <span class="arithmatex">\(c\)</span> 对齐到公共最低位指数：</p>
-<p>[
+<div class="arithmatex">\[
 e_{\min}=\min(e_p,e_c),
-]
-[
+\]</div>
+<div class="arithmatex">\[
 ab=P2^{e_p}=P2^{e_p-e_{\min}}2^{e_{\min}},
-]
-[
+\]</div>
+<div class="arithmatex">\[
 c=C2^{e_c}=C2^{e_c-e_{\min}}2^{e_{\min}}.
-]</p>
+\]</div>
 <p>然后执行一次任意精度整数加减：</p>
 <div class="arithmatex">\[
 c+ab=
@@ -919,6 +929,25 @@ c+ab=
 \pm C2^{e_c-e_{\min}}\right)2^{e_{\min}},
 \]</div>
 <p>最后才应用 <span class="arithmatex">\(\mathcal R_{C,r_C}\)</span>。</p>
+<p>数值例子：FP16 计算 <span class="arithmatex">\(\operatorname{fma}(3,3,-8)\)</span>。</p>
+<div class="arithmatex">\[
+3=\underbrace{1536}_{M_a}\cdot2^{-9},\qquad
+3\times3=2\,359\,296\cdot2^{-18},
+\]</div>
+<div class="arithmatex">\[
+-8=-8192\cdot2^{-10}.
+\]</div>
+<p>乘积的最低位数在 <span class="arithmatex">\(e_p=-18\)</span>，累加器在 <span class="arithmatex">\(e_c=-10\)</span>，所以 <span class="arithmatex">\(e_{\min}=-18\)</span>，把 <span class="arithmatex">\(c\)</span> 左移 8 位：</p>
+<div class="arithmatex">\[
+c=-8192\cdot2^{8}\cdot2^{-18}=-2\,097\,152\cdot2^{-18}.
+\]</div>
+<p>整数部分相加：</p>
+<div class="arithmatex">\[
+2\,359\,296-2\,097\,152=262\,144=2^{18},
+\qquad
+2^{18}\cdot2^{-18}=1.
+\]</div>
+<p>结果恰好是 <span class="arithmatex">\(1\)</span>，不需要舍入；如果先舍入乘积，中间值就必须先落进某个格式，可能损失这 8 位对齐信息。</p>
 <h2 id="5">5. 双舍入反例</h2>
 <p>取：</p>
 <div class="arithmatex">\[
@@ -933,12 +962,12 @@ ab=(2^{24}+1)(1+2^{-23})
 =16\,777\,219+2^{-23}.
 \]</div>
 <p>先舍入乘积再加：</p>
-<p>[
+<div class="arithmatex">\[
 \mathcal R_{\mathrm{FP32}}(ab)=16\,777\,220,
-]
-[
+\]</div>
+<div class="arithmatex">\[
 \mathcal R_{\mathrm{FP32}}(c+16\,777\,220)=0.
-]</p>
+\]</div>
 <p>融合计算则得到：</p>
 <div class="arithmatex">\[
 \mathcal R_{\mathrm{FP32}}(c+ab)
@@ -952,7 +981,7 @@ ab=(2^{24}+1)(1+2^{-23})
 \]</div>
 <ul>
 <li>需要逐条乘加时，可使用 <code>Arithmetic::mac</code>。</li>
-<li>需要融合语义时，使用 <code>Float::fma</code> / <code>Float::int_fma</code>。</li>
+<li>需要融合语义时，使用 <code>fma</code>（Rust 为 <code>Float::fma</code>，Python 为 <code>fma</code>）。</li>
 <li>非零纯乘法复用同格式 <span class="arithmatex">\(+0\)</span> FMA 的精确计算路径，不会产生额外中间舍入；零乘法单独遵循 IEEE 有符号零规则。</li>
 </ul>
 <h2 id="6">6. 特殊值和零符号</h2>
@@ -1023,18 +1052,44 @@ s_p,&amp;s_p=s_c,\\[2pt]
 \qquad 11\,718\,750&lt;2^{24},
 \]</div>
 <p>所以这个结果可以由 FP32 的 24 位有效数精确表示。</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">arpfloat</span><span class="w"> </span><span class="kn">import</span> <span class="n">FP16</span><span class="p">,</span> <span class="n">FP32</span><span class="p">,</span> <span class="n">INT32</span><span class="p">,</span> <span class="n">Int</span><span class="p">,</span> <span class="n">Semantics</span><span class="p">,</span> <span class="n">fp64</span><span class="p">,</span> <span class="n">i4</span><span class="p">,</span> <span class="n">int_mul</span><span class="p">,</span> <span class="n">mixed_mul</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">arpfloat</span><span class="w"> </span><span class="kn">import</span> <span class="n">FP16</span><span class="p">,</span> <span class="n">FP32</span><span class="p">,</span> <span class="n">INT32</span><span class="p">,</span> <span class="n">Int</span><span class="p">,</span> <span class="n">Semantics</span><span class="p">,</span> <span class="n">fp64</span><span class="p">,</span> <span class="n">fma</span><span class="p">,</span> <span class="n">i4</span><span class="p">,</span> <span class="n">mul</span>
 
-<span class="k">assert</span> <span class="n">int_mul</span><span class="p">(</span><span class="n">i4</span><span class="p">(</span><span class="o">-</span><span class="mi">8</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">0.75</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span><span class="o">.</span><span class="n">to_float64</span><span class="p">()</span> <span class="o">==</span> <span class="o">-</span><span class="mf">6.0</span>
-<span class="k">assert</span> <span class="n">mixed_mul</span><span class="p">(</span><span class="n">fp64</span><span class="p">(</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span><span class="o">.</span><span class="n">to_float64</span><span class="p">()</span> <span class="o">==</span> <span class="mf">3.0</span>
+<span class="k">assert</span> <span class="n">mul</span><span class="p">(</span><span class="n">i4</span><span class="p">(</span><span class="o">-</span><span class="mi">8</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">0.75</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span><span class="o">.</span><span class="n">to_float64</span><span class="p">()</span> <span class="o">==</span> <span class="o">-</span><span class="mf">6.0</span>
+<span class="k">assert</span> <span class="n">mul</span><span class="p">(</span><span class="n">fp64</span><span class="p">(</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span><span class="o">.</span><span class="n">to_float64</span><span class="p">()</span> <span class="o">==</span> <span class="mf">3.0</span>
+
+<span class="c1"># 操作数顺序可以互换，结果位串相同。</span>
+<span class="n">swapped</span> <span class="o">=</span> <span class="n">mul</span><span class="p">(</span><span class="n">fp64</span><span class="p">(</span><span class="mf">0.75</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">i4</span><span class="p">(</span><span class="o">-</span><span class="mi">8</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">swapped</span><span class="o">.</span><span class="n">to_float64</span><span class="p">()</span> <span class="o">==</span> <span class="o">-</span><span class="mf">6.0</span>
 
 <span class="n">fp4</span> <span class="o">=</span> <span class="n">Semantics</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">&quot;NearestTiesToEven&quot;</span><span class="p">)</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">int_mul</span><span class="p">(</span><span class="n">Int</span><span class="p">(</span><span class="n">INT32</span><span class="p">,</span> <span class="mi">2_000_000_000</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">fp4</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">mul</span><span class="p">(</span><span class="n">Int</span><span class="p">(</span><span class="n">INT32</span><span class="p">,</span> <span class="mi">2_000_000_000</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">fp4</span><span class="p">),</span> <span class="n">FP32</span><span class="p">)</span>
 <span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">to_float64</span><span class="p">()</span> <span class="o">==</span> <span class="mf">3_000_000_000.0</span>
+
+<span class="c1"># fma 同样自动推断 int/float，累加器决定结果格式。</span>
+<span class="n">acc</span> <span class="o">=</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP32</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">fma</span><span class="p">(</span><span class="n">i4</span><span class="p">(</span><span class="o">-</span><span class="mi">8</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">0.75</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">),</span> <span class="n">acc</span><span class="p">)</span><span class="o">.</span><span class="n">to_float64</span><span class="p">()</span> <span class="o">==</span> <span class="o">-</span><span class="mf">6.0</span>
+</code></pre></div>
+<p>Rust 侧是同一个入口，类型在编译期推断：</p>
+<div class="highlight"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">arpfloat</span><span class="p">::{</span><span class="n">Float</span><span class="p">,</span><span class="w"> </span><span class="n">Int</span><span class="p">,</span><span class="w"> </span><span class="n">FP16</span><span class="p">,</span><span class="w"> </span><span class="n">FP32</span><span class="p">,</span><span class="w"> </span><span class="n">INT4</span><span class="p">};</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="n">int4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Int</span><span class="p">::</span><span class="n">from_i64</span><span class="p">(</span><span class="n">INT4</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">8</span><span class="p">);</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">fp16</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Float</span><span class="p">::</span><span class="n">from_f64</span><span class="p">(</span><span class="mf">0.75</span><span class="p">).</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">);</span>
+
+<span class="c1">// Int × Float 与 Float × Int 结果相同。</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">Float</span><span class="p">::</span><span class="n">mul</span><span class="p">(</span><span class="o">&amp;</span><span class="n">int4</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">fp16</span><span class="p">,</span><span class="w"> </span><span class="n">FP32</span><span class="p">).</span><span class="n">as_f32</span><span class="p">(),</span><span class="w"> </span><span class="o">-</span><span class="mf">6.0</span><span class="p">);</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">Float</span><span class="p">::</span><span class="n">mul</span><span class="p">(</span><span class="o">&amp;</span><span class="n">fp16</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">int4</span><span class="p">,</span><span class="w"> </span><span class="n">FP32</span><span class="p">).</span><span class="n">as_f32</span><span class="p">(),</span><span class="w"> </span><span class="o">-</span><span class="mf">6.0</span><span class="p">);</span>
+
+<span class="c1">// 两个操作数都是浮点时走 Float × Float 路径。</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">Float</span><span class="p">::</span><span class="n">mul</span><span class="p">(</span><span class="o">&amp;</span><span class="n">fp16</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">fp16</span><span class="p">,</span><span class="w"> </span><span class="n">FP32</span><span class="p">).</span><span class="n">as_f32</span><span class="p">(),</span><span class="w"> </span><span class="mf">0.5625</span><span class="p">);</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="n">zero</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Float</span><span class="p">::</span><span class="n">zero</span><span class="p">(</span><span class="n">FP32</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">Float</span><span class="p">::</span><span class="n">fma</span><span class="p">(</span><span class="o">&amp;</span><span class="n">int4</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">fp16</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">zero</span><span class="p">).</span><span class="n">as_f32</span><span class="p">(),</span><span class="w"> </span><span class="o">-</span><span class="mf">6.0</span><span class="p">);</span>
+
+<span class="c1">// Int × Int 没有实现 MulOperand，下面这行无法通过编译。</span>
+<span class="c1">// Float::mul(&amp;int4, &amp;int4, FP32);</span>
 </code></pre></div>
 <h2 id="8">8. 运行验证</h2>
-<div class="highlight"><pre><span></span><code>cargo<span class="w"> </span>run<span class="w"> </span>--example<span class="w"> </span>mixed_mul
-cargo<span class="w"> </span>run<span class="w"> </span>--example<span class="w"> </span>four_type_arithmetic
+<div class="highlight"><pre><span></span><code>cargo<span class="w"> </span>run<span class="w"> </span>--example<span class="w"> </span>four_type_arithmetic
 cargo<span class="w"> </span>run<span class="w"> </span>--example<span class="w"> </span>rounding_saturation
 python<span class="w"> </span>examples/mixed_mul.py
 python<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>-s<span class="w"> </span>tests<span class="w"> </span>-p<span class="w"> </span><span class="s1">&#39;test_mixed_precision.py&#39;</span><span class="w"> </span>-v

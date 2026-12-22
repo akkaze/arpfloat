@@ -1070,15 +1070,15 @@ F=x\cdot(-1)^S\cdot2^{b+p-2}.
 </ul>
 <h2 id="4">4. 手算示例</h2>
 <h3 id="fp16-0x3c00">FP16 <code>0x3c00</code></h3>
-<p>[
+<div class="arithmatex">\[
 S=0,\quad R=15,\quad F=0,
-]
-[
+\]</div>
+<div class="arithmatex">\[
 M=2^{10}=1024,\qquad e=15-15-10=-10,
-]
-[
+\]</div>
+<div class="arithmatex">\[
 x=1024\cdot2^{-10}=1.
-]</p>
+\]</div>
 <h3 id="fp16-0x0001">FP16 最小正非规格化数 <code>0x0001</code></h3>
 <div class="arithmatex">\[
 M=1,\qquad e=1-15-10=-24,
@@ -1091,12 +1091,12 @@ M=1023,\qquad e=-24,
 \]</div>
 <p>它与最小正常数 <span class="arithmatex">\(2^{-14}\)</span> 的间距正好是 <span class="arithmatex">\(2^{-24}\)</span>。</p>
 <h3 id="fp32-0x3f800000">FP32 <code>0x3f800000</code></h3>
-<p>[
+<div class="arithmatex">\[
 R=127,\quad F=0,\quad M=2^{23},\quad e=127-127-23=-23,
-]
-[
+\]</div>
+<div class="arithmatex">\[
 x=2^{23}\cdot2^{-23}=1.
-]</p>
+\]</div>
 <h2 id="5-rust-python">5. Rust 与 Python</h2>
 <h3 id="rust">Rust</h3>
 <div class="highlight"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">arpfloat</span><span class="p">::{</span><span class="n">BigInt</span><span class="p">,</span><span class="w"> </span><span class="n">Float</span><span class="p">,</span><span class="w"> </span><span class="n">FP16</span><span class="p">,</span><span class="w"> </span><span class="n">FP128</span><span class="p">};</span>

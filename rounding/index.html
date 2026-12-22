@@ -1005,6 +1005,20 @@ Q\text{ 为奇数},&amp;D=2^{k-1}\ \text{且 ties-to-even},\\
 <li>这不是独立的 <code>saturate=True</code> 开关，而是方向舍入的自然结果。</li>
 </ul>
 <p>例如测试格式 <code>Semantics::new(2, 2, rm)</code> 的 <span class="arithmatex">\(L=3\)</span>，所以 <span class="arithmatex">\(64\times64\)</span> 在 <code>Zero</code> 模式下得到 3，在最近模式下得到 Infinity。</p>
+<p>换成真实格式更直观：FP16 的最大有限值是 <span class="arithmatex">\(65504\)</span>，而 <span class="arithmatex">\(60000\times2=120000\)</span> 已经越界。</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">arpfloat</span><span class="w"> </span><span class="kn">import</span> <span class="n">FP16</span><span class="p">,</span> <span class="n">Semantics</span><span class="p">,</span> <span class="n">fp64</span><span class="p">,</span> <span class="n">mul</span>
+
+<span class="n">big</span> <span class="o">=</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">60000.0</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">)</span>
+<span class="n">two</span> <span class="o">=</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">FP16</span><span class="p">)</span>
+
+<span class="k">assert</span> <span class="n">mul</span><span class="p">(</span><span class="n">big</span><span class="p">,</span> <span class="n">two</span><span class="p">,</span> <span class="n">FP16</span><span class="p">)</span><span class="o">.</span><span class="n">is_inf</span><span class="p">()</span>
+<span class="k">assert</span> <span class="n">mul</span><span class="p">(</span><span class="n">big</span><span class="p">,</span> <span class="n">two</span><span class="p">,</span> <span class="n">Semantics</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="s2">&quot;Zero&quot;</span><span class="p">))</span><span class="o">.</span><span class="n">to_float64</span><span class="p">()</span> <span class="o">==</span> <span class="mf">65504.0</span>
+</code></pre></div>
+<ul>
+<li>默认最近舍入下得到 <code>+Infinity</code>，这是标准 IEEE 行为。</li>
+<li><code>Zero</code> 模式下饱和到 <span class="arithmatex">\(65504\)</span>，数值不会意外变成无穷大。</li>
+<li>负溢出 <span class="arithmatex">\((-60000)\times2\)</span> 同理，只是方向相反。</li>
+</ul>
 <h3 id="1_1">例 1：纯乘法的正负溢出</h3>
 <p>输入使用 FP32，输出使用上述 <span class="arithmatex">\(L=3\)</span> 的目标格式：</p>
 <div class="arithmatex">\[
@@ -1047,12 +1061,12 @@ p_+=64\times64=4096,\qquad p_-=(-64)\times64=-4096.
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">arpfloat</span><span class="w"> </span><span class="kn">import</span> <span class="n">Semantics</span><span class="p">,</span> <span class="n">fp64</span><span class="p">,</span> <span class="n">mixed_mul</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">arpfloat</span><span class="w"> </span><span class="kn">import</span> <span class="n">Semantics</span><span class="p">,</span> <span class="n">fp64</span><span class="p">,</span> <span class="n">mul</span>
 
 <span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;Zero&quot;</span><span class="p">,</span> <span class="s2">&quot;Positive&quot;</span><span class="p">,</span> <span class="s2">&quot;Negative&quot;</span><span class="p">,</span> <span class="s2">&quot;NearestTiesToEven&quot;</span><span class="p">]:</span>
     <span class="n">sem</span> <span class="o">=</span> <span class="n">Semantics</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span>
-    <span class="n">positive</span> <span class="o">=</span> <span class="n">mixed_mul</span><span class="p">(</span><span class="n">fp64</span><span class="p">(</span><span class="mf">64.0</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">64.0</span><span class="p">),</span> <span class="n">sem</span><span class="p">)</span>
-    <span class="n">negative</span> <span class="o">=</span> <span class="n">mixed_mul</span><span class="p">(</span><span class="n">fp64</span><span class="p">(</span><span class="o">-</span><span class="mf">64.0</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">64.0</span><span class="p">),</span> <span class="n">sem</span><span class="p">)</span>
+    <span class="n">positive</span> <span class="o">=</span> <span class="n">mul</span><span class="p">(</span><span class="n">fp64</span><span class="p">(</span><span class="mf">64.0</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">64.0</span><span class="p">),</span> <span class="n">sem</span><span class="p">)</span>
+    <span class="n">negative</span> <span class="o">=</span> <span class="n">mul</span><span class="p">(</span><span class="n">fp64</span><span class="p">(</span><span class="o">-</span><span class="mf">64.0</span><span class="p">),</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">64.0</span><span class="p">),</span> <span class="n">sem</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">mode</span><span class="p">,</span> <span class="n">positive</span><span class="p">,</span> <span class="n">negative</span><span class="p">)</span>
 </code></pre></div>
 <p>这里修改的是目标 <code>Semantics</code>，乘法接口没有额外的饱和参数。</p>
@@ -1118,22 +1132,22 @@ m_+=3+1\times1=4,\qquad m_-=-3+(-1)\times1=-4.
 0&lt;|x|&lt;\delta
 \]</div>
 <p>时，方向舍入可能得到 <span class="arithmatex">\(0\)</span>、<span class="arithmatex">\(+\delta\)</span> 或 <span class="arithmatex">\(-\delta\)</span>。例如：</p>
-<p>[
+<div class="arithmatex">\[
 \mathcal R_{\mathrm{Positive}}(x)=+\delta
 \quad(0&lt;x&lt;\delta),
-]
-[
+\]</div>
+<div class="arithmatex">\[
 \mathcal R_{\mathrm{Zero}}(x)=+0
 \quad(0&lt;x&lt;\delta),
-]
-[
+\]</div>
+<div class="arithmatex">\[
 \mathcal R_{\mathrm{Negative}}(x)=+0
 \quad(0&lt;x&lt;\delta),
-]
-[
+\]</div>
+<div class="arithmatex">\[
 \mathcal R_{\mathrm{Negative}}(x)=-\delta
 \quad(-\delta&lt;x&lt;0).
-]</p>
+\]</div>
 <p>非规格化区间的相邻值仍满足均匀间距 <span class="arithmatex">\(\delta\)</span>；内部表示转换公式见<a href="../float/">浮点模型与 IEEE 754</a>。</p>
 <h2 id="6-mac-fma">6. 乘法、MAC 和 FMA 分别在哪里舍入</h2>
 <h3 id="_3">纯混合乘法</h3>
@@ -1164,8 +1178,8 @@ c'=\mathcal R_{C,r_C}(c+ab).
 <span class="kd">let</span><span class="w"> </span><span class="n">zero_mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Semantics</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">RoundingMode</span><span class="p">::</span><span class="n">Zero</span><span class="p">);</span>
 <span class="kd">let</span><span class="w"> </span><span class="n">nearest_mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Semantics</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">RoundingMode</span><span class="p">::</span><span class="n">NearestTiesToEven</span><span class="p">);</span>
 
-<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">Float</span><span class="p">::</span><span class="n">mixed_mul</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">zero_mode</span><span class="p">).</span><span class="n">as_f32</span><span class="p">(),</span><span class="w"> </span><span class="mf">3.0</span><span class="p">);</span>
-<span class="fm">assert!</span><span class="p">(</span><span class="n">Float</span><span class="p">::</span><span class="n">mixed_mul</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">nearest_mode</span><span class="p">).</span><span class="n">is_inf</span><span class="p">());</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">Float</span><span class="p">::</span><span class="n">mul</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">zero_mode</span><span class="p">).</span><span class="n">as_f32</span><span class="p">(),</span><span class="w"> </span><span class="mf">3.0</span><span class="p">);</span>
+<span class="fm">assert!</span><span class="p">(</span><span class="n">Float</span><span class="p">::</span><span class="n">mul</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">nearest_mode</span><span class="p">).</span><span class="n">is_inf</span><span class="p">());</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--test<span class="w"> </span>rounding_saturation
 cargo<span class="w"> </span>run<span class="w"> </span>--example<span class="w"> </span>rounding_saturation

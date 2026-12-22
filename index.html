@@ -368,7 +368,7 @@
   <a href="#exp-ieee" class="md-nav__link">
     <span class="md-ellipsis">
       
-        内部 exp 约定不同，但保持 IEEE 等价位一致
+        内部 exp 与 IEEE 不同，但不影响对外结果
       
     </span>
   </a>
@@ -631,7 +631,7 @@
   <a href="#exp-ieee" class="md-nav__link">
     <span class="md-ellipsis">
       
-        内部 exp 约定不同，但保持 IEEE 等价位一致
+        内部 exp 与 IEEE 不同，但不影响对外结果
       
     </span>
   </a>
@@ -747,22 +747,13 @@
 </table>
 <p>建议按“浮点 → 整数 → 混合精度 → 舍入”的顺序阅读；如果只想运行示例，可以直接从下方快速开始。</p>
 <h2 id="_2">统一的数值模型</h2>
-<p>有限非零 Float 统一写为：</p>
-<div class="arithmatex">\[
-x=(-1)^sM2^e,\qquad 2^{p-1}\leq M&lt;2^p,
-\]</div>
-<p>其中 <span class="arithmatex">\(M\)</span> 是任意精度整数，<span class="arithmatex">\(e\)</span> 是有效数最低位的二进制指数。IEEE 规格化和非规格化输入都会转换为这个模型，因此后续运算不需要两套算法。</p>
-<p>定宽整数则使用模回绕：</p>
-<div class="arithmatex">\[
-\operatorname{wrap}_{N,t}(x)=
-\text{对 }x\bmod2^N\text{ 的位串按 signed/unsigned 解释}.
-\]</div>
-<p>混合乘法只在目标格式处舍入：</p>
-<div class="arithmatex">\[
-\operatorname{mul}_T(a,b)=\mathcal R_T(ab),
-\qquad
-\operatorname{fma}_C(a,b,c)=\mathcal R_C(c+ab).
-\]</div>
+<p>对外只有两件事需要记住：</p>
+<ul>
+<li><strong>标准格式与 IEEE 754 位一致。</strong> <code>FP16</code>、<code>FP32</code>、<code>FP64</code>、<code>FP128</code> 的位串编码、舍入、非规格化、有符号零、Infinity 和 NaN 类别都按对应标准处理。把本机 <code>float</code>/<code>double</code> 换成对应格式，结果位串不变，不需要额外适配层。</li>
+<li><strong>在此之上多了几种舍入模式，等价于可选的饱和。</strong> 默认的最近舍入与 IEEE 一致，溢出进入 Infinity；<code>Zero</code>、<code>Positive</code>、<code>Negative</code> 则在溢出时把结果压到最大有限值。舍入模式是唯一的控制点，没有独立的饱和开关。</li>
+</ul>
+<p>第二点对深度学习更实用：低精度推理或训练中，一个过大的中间结果变成 Infinity 会继续污染后续累加，而饱和到有限极值通常更可预期。同一套数值代码在需要严格 IEEE 兼容时切回默认模式即可，向上/向下舍入还可以直接用于误差区间估计。</p>
+<p>内部如何实现这些语义——任意精度有效数、精确乘积、只做一次最终舍入——见<a href="float/">浮点模型与 IEEE 754</a>、<a href="mixed-precision/">混合精度乘法与 FMA</a> 和<a href="rounding/">舍入和饱和</a>。</p>
 <h2 id="_3">快速开始</h2>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">arpfloat</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">FP16</span><span class="p">,</span> <span class="n">FP32</span><span class="p">,</span> <span class="n">INT32</span><span class="p">,</span>
@@ -788,19 +779,14 @@ x=(-1)^sM2^e,\qquad 2^{p-1}\leq M&lt;2^p,
 <li>非零纯乘法严格位级等价于对应目标格式下的 <code>FMA(a,b,+0)</code>；零乘法遵循 IEEE 的操作数符号异或，可能与 FMA 的零符号不同。</li>
 </ul>
 <h2 id="_4">三个容易混淆的概念</h2>
-<h3 id="exp-ieee">内部 exp 约定不同，但保持 IEEE 等价位一致</h3>
-<p>若科学计数法写为 <span class="arithmatex">\(f2^k\)</span>，<span class="arithmatex">\(1\leq f&lt;2\)</span>，内部表示满足：</p>
-<div class="arithmatex">\[
-e=k-p+1,\qquad M=f2^{p-1}.
-\]</div>
-<p><strong>内部 <code>exp</code> 不是 IEEE 无偏指数，但这只是坐标原点不同，不代表使用了近似或非 IEEE 的计算模型。</strong> 对支持的标准格式和运算，ARPFloat 的对外契约是等价位一致：</p>
+<h3 id="exp-ieee">内部 <code>exp</code> 与 IEEE 不同，但不影响对外结果</h3>
+<p>内部有效数的指数以最低位为原点，IEEE 的无偏指数以小数点位置为原点，两者只是坐标原点不同，不是近似模型。使用时无需换算：位串先无损解码为精确值，中间计算不引入额外误差，最终按目标格式编码。</p>
 <ul>
-<li>IEEE 位串先无损解码为精确实数，而不是先近似转换为 <code>f64</code>。</li>
-<li>加减乘和 FMA 的中间值使用任意精度整数计算，最终按目标 <code>Semantics</code> 舍入。</li>
-<li>有限值、<span class="arithmatex">\(\pm0\)</span> 和 <span class="arithmatex">\(\pm\infty\)</span> 的 IEEE 位级往返保持一致；支持运算与对应的 IEEE 参考运算结果逐位比较。</li>
+<li>加减乘和 FMA 的中间值使用任意精度整数计算，只在最后舍入一次。</li>
+<li>有限值、有符号零和 Infinity 的位级往返一致，支持运算与 IEEE 参考结果逐位比较。</li>
 <li>唯一的编码例外是 NaN payload：类别和符号语义保留，任意原始 payload 不保证逐位保留。</li>
 </ul>
-<p>详细契约与公式见<a href="float/#1">浮点模型与 IEEE 754</a>，混合格式的单舍入定义见<a href="mixed-precision/">混合精度乘法与 FMA</a>。</p>
+<p>内部公式与解码细节见<a href="float/#1">浮点模型与 IEEE 754</a>，混合格式的单舍入定义见<a href="mixed-precision/">混合精度乘法与 FMA</a>。</p>
 <h3 id="_5">整数回绕不是浮点饱和</h3>
 <p>INT4 的 <span class="arithmatex">\(15\)</span> 回绕为 <span class="arithmatex">\(-1\)</span>，而浮点正溢出在 <code>Zero</code> 模式下饱和到最大有限值。前者是模 <span class="arithmatex">\(2^N\)</span>，后者由方向舍入决定。浮点没有独立 <code>SaturationMode</code>，完整正负溢出示例见<a href="rounding/#4">舍入和饱和</a>。</p>
 <h3 id="mac-fma">MAC 不一定等于 FMA</h3>

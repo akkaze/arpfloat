@@ -1,5 +1,10 @@
 
-# Arbitrary-Precision Floating-Point Library &emsp; 
+# Arbitrary-Precision Floating-Point Library
+
+**English | [简体中文](README.zh-CN.md)**
+
+[Project documentation](https://akkaze.github.io/arpfloat/) · [Numerical formats and formulas](https://akkaze.github.io/arpfloat/numerics/)
+
 [![Latest Version]][crates.io] [![Docs Badge]][docs]
 
 [Latest Version]: https://img.shields.io/crates/v/arpfloat.svg
@@ -84,10 +89,10 @@ operations.
  Define new float formats and use high-precision transcendental functions:
 
 ```rust
-  use arpfloat::{Float, Semantics};
+  use arpfloat::{Float, RoundingMode, Semantics};
   // Define a new float format with 120 bits of accuracy, and
   // dynamic range of 2^10.
-  let sem = Semantics::new(10, 120);
+  let sem = Semantics::new(10, 120, RoundingMode::NearestTiesToEven);
 
   let pi = Float::pi(sem);
   let x = Float::exp(&pi);
@@ -130,7 +135,7 @@ The [examples](examples) directory contains a few programs that demonstrate the 
 
 ### Python Bindings
 
-The has python bindings that can be installed with 'pip install -e .'
+The Python bindings can be installed from a source checkout with `pip install -e .`.
 
 ```python
     >>> from arpfloat import Float, Semantics, FP16, BF16, FP32, fp64, pi
@@ -153,6 +158,44 @@ The has python bindings that can be installed with 'pip install -e .'
     >>> pi(BF16)
     3.140625
 ```
+
+IEEE 754 bit conversion supports arbitrary widths through Python integers.
+Integers have configurable signedness and bit width. Mixed-precision multiplies
+have explicit output semantics and are bit-identical to FMA with a +0 accumulator.
+Overflow saturation versus infinity follows the result `Semantics` rounding mode;
+non-fused MAC rounds the product and then the accumulator, while fused FMA rounds
+only in the accumulator:
+
+```python
+    >>> from arpfloat import (
+    ...     FP16, FP32, Float, Int, INT32, Semantics,
+    ...     fp64, i4, int_mul, mixed_mul,
+    ... )
+    >>> x = Float.from_ieee754_bits(FP16, 0x3c00)
+    >>> x.to_ieee754_bits()
+    15360
+
+    # int4 x fp16 -> fp32
+    >>> int_mul(i4(-8), fp64(0.75).cast(FP16), FP32)
+    -6.
+
+    # fp16 x fp16 -> fp32, without first casting the multiplicands
+    >>> mixed_mul(fp64(1.5).cast(FP16), fp64(2.0).cast(FP16), FP32)
+    3.
+
+    # int32 x fp4 (E2M1) -> fp32
+    >>> FP4_E2M1 = Semantics(2, 2, "NearestTiesToEven")
+    >>> int_mul(Int(INT32, 2_000_000_000), fp64(1.5).cast(FP4_E2M1), FP32)
+    3.e9
+```
+
+Integer multiplication wraps to the operand semantics. INT4 represents values
+from -8 through 7, while `IntSemantics(4, signed=False)` (also exported as
+`UINT4`) represents values from 0 through 15. There is no separate
+`SaturationMode`: `Zero` saturates both overflow directions, `Positive` and
+`Negative` saturate one direction, and nearest rounding overflows to infinity.
+The complete bit-layout and rounding formulas are in the
+[project documentation](https://akkaze.github.io/arpfloat/).
 
 Arpfloat allows you to experiment with new floating point formats. For example,
 Nvidia's new [FP8](https://docs.nvidia.com/deeplearning/transformer-engine/user-guide/examples/fp8_primer.html)

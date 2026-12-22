@@ -365,10 +365,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#exp-ieee" class="md-nav__link">
+  <a href="#exp" class="md-nav__link">
     <span class="md-ellipsis">
       
-        内部 exp 与 IEEE 不同，但不影响对外结果
+        内部 exp 是精确模型的一部分
       
     </span>
   </a>
@@ -628,10 +628,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#exp-ieee" class="md-nav__link">
+  <a href="#exp" class="md-nav__link">
     <span class="md-ellipsis">
       
-        内部 exp 与 IEEE 不同，但不影响对外结果
+        内部 exp 是精确模型的一部分
       
     </span>
   </a>
@@ -780,8 +780,8 @@
 <li>非零纯乘法严格位级等价于对应目标格式下的 <code>FMA(a,b,+0)</code>；零乘法遵循 IEEE 的操作数符号异或，可能与 FMA 的零符号不同。</li>
 </ul>
 <h2 id="_4">三个容易混淆的概念</h2>
-<h3 id="exp-ieee">内部 <code>exp</code> 与 IEEE 不同，但不影响对外结果</h3>
-<p>内部有效数的指数以最低位为原点，IEEE 的无偏指数以小数点位置为原点，两者只是坐标原点不同，不是近似模型。使用时无需换算：位串先无损解码为精确值，中间计算不引入额外误差，最终按目标格式编码。</p>
+<h3 id="exp">内部 <code>exp</code> 是精确模型的一部分</h3>
+<p>内部 <code>exp</code> 存放 IEEE 的无偏指数（规格化数）或固定值 <span class="arithmatex">\(1-\mathrm{bias}\)</span>（非规格化数），尾数的隐含前导位被显式保存在整数最高位；数值为 <span class="arithmatex">\(M\cdot2^{e-(p-1)}\)</span>。这只是编码布局与位串不同，不是近似模型。使用时无需换算：位串先无损解码为精确值，中间计算不引入额外误差，最终按目标格式编码。</p>
 <ul>
 <li>加减乘和 FMA 的中间值使用任意精度整数计算，只在最后舍入一次。</li>
 <li>有限值、有符号零和 Infinity 的位级往返一致，支持运算与 IEEE 参考结果逐位比较。</li>
@@ -798,6 +798,11 @@ c'=\mathcal R_C(c+\mathcal R_P(ab)),
 \operatorname{FMA}:\
 c'=\mathcal R_C(c+ab).
 \]</div>
+<ul>
+<li><span class="arithmatex">\(a,b\)</span> 是两个乘数，<span class="arithmatex">\(c\)</span> 是累加器，<span class="arithmatex">\(c'\)</span> 是结果。</li>
+<li><span class="arithmatex">\(P\)</span> 是乘积格式，<span class="arithmatex">\(C\)</span> 是累加器格式，<span class="arithmatex">\(\mathcal R_P,\mathcal R_C\)</span> 分别表示在对应格式上保留一次有效位。</li>
+<li>例子：乘积用 FP16、累加用 FP32，取 <span class="arithmatex">\(a=b=\mathtt{0x3C01}\)</span>、<span class="arithmatex">\(c=-1\)</span>；MAC 先把乘积舍入为 <span class="arithmatex">\(1+2^{-9}\)</span>，再加上 <span class="arithmatex">\(c\)</span> 得到 <span class="arithmatex">\(2^{-9}\)</span>，而 FMA 保留精确乘积，得到 <span class="arithmatex">\(2^{-9}+2^{-20}\)</span>，两者相差 <span class="arithmatex">\(2^{-20}\)</span>。</li>
+</ul>
 <p>默认 <code>Arithmetic::mac</code> 是非融合两阶段形式；需要单舍入时使用 <code>mul</code>/<code>fma</code> 家族中的 <code>fma</code>（Rust 为 <code>Float::fma</code>）。具体反例见<a href="mixed-precision/#5">双舍入反例</a>。</p>
 <h2 id="_6">验证与构建</h2>
 <div class="highlight"><pre><span></span><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--workspace

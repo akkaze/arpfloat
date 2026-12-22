@@ -874,47 +874,109 @@
 <p>下文公式只面向需要理解实现、排查位级问题或扩展数值格式的读者，不是日常使用这些类型的必要步骤。</p>
 </div>
 <h2 id="1">1. 内部规格化表示</h2>
-<p>一个有限非零 Float 写成：</p>
+<p>一个有限 Float 写成：</p>
 <div class="arithmatex">\[
-x=(-1)^s\cdot M\cdot 2^e,\qquad
-s\in\{0,1\},\quad M\in\mathbb Z,\quad M&gt;0,\quad e\in\mathbb Z.
+x=(-1)^s\cdot M\cdot 2^{e-(p-1)},\qquad
+s\in\{0,1\},\quad M\in\mathbb Z,\quad 2^{p-1}\leq M&lt;2^p,\quad e\in\mathbb Z.
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>FP16 <code>0x3C01</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(x\)</span></td>
+<td>被表示的精确实数值</td>
+<td><span class="arithmatex">\(1+2^{-10}=1.0009765625\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(s\)</span></td>
+<td><code>sign</code> 字段，<span class="arithmatex">\(0\)</span> 为正、<span class="arithmatex">\(1\)</span> 为负</td>
+<td><span class="arithmatex">\(0\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(M\)</span></td>
+<td><code>mantissa</code> 字段，非负整数有效数，最高位固定在第 <span class="arithmatex">\(p-1\)</span> 位</td>
+<td><span class="arithmatex">\(1025\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(e\)</span></td>
+<td><code>exp</code> 字段；规格化数存 IEEE 无偏指数，非规格化数固定为 <span class="arithmatex">\(1-b\)</span></td>
+<td><span class="arithmatex">\(0\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p\)</span></td>
+<td><code>Semantics</code> 的有效精度，含隐含前导位</td>
+<td><span class="arithmatex">\(11\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p-1\)</span></td>
+<td>小数位数，也是隐含前导位的权重指数</td>
+<td><span class="arithmatex">\(10\)</span></td>
+</tr>
+</tbody>
+</table>
 <ul>
 <li><code>sign</code> 对应 <span class="arithmatex">\(s\)</span>，<code>mantissa</code> 对应任意精度整数 <span class="arithmatex">\(M\)</span>，<code>exp</code> 对应 <span class="arithmatex">\(e\)</span>。</li>
+<li>指数写成 <span class="arithmatex">\(e-(p-1)\)</span> 而不是 <span class="arithmatex">\(e\)</span>，是因为 <span class="arithmatex">\(M\)</span> 的小数点固定在第 <span class="arithmatex">\(p-1\)</span> 位之后。</li>
+<li>按表取值：<span class="arithmatex">\(x=1025\cdot2^{0-10}=1025\cdot2^{-10}=1.0009765625\)</span>。</li>
 <li><code>Semantics</code> 的精度为 <span class="arithmatex">\(p\)</span> 时，规格化有效数满足：</li>
 </ul>
 <div class="arithmatex">\[
 2^{p-1}\leq M&lt;2^p.
 \]</div>
+<p>其中 <span class="arithmatex">\(p\)</span> 是有效精度，<span class="arithmatex">\(M\)</span> 的含义同上。例子中 <span class="arithmatex">\(2^{10}=1024\leq1025&lt;2048=2^{11}\)</span>，因此是规格化表示。</p>
 <ul>
 <li>规格化不是把 <span class="arithmatex">\(M\)</span> 变成 <span class="arithmatex">\([1,2)\)</span> 的实数，而是调整 <span class="arithmatex">\(M,e\)</span> 使有效位恰好占据最高 <span class="arithmatex">\(p\)</span> 位。</li>
 <li>与科学计数法 <span class="arithmatex">\(f\cdot2^k\)</span>、<span class="arithmatex">\(1\leq f&lt;2\)</span> 的关系为：</li>
 </ul>
 <div class="arithmatex">\[
-f=\frac{M}{2^{p-1}},\qquad k=e+p-1,
+f=\frac{M}{2^{p-1}},\qquad k=e,
 \qquad x=(-1)^s f2^k.
 \]</div>
-<p>因此内部 <code>exp</code> 是<strong>整数码最低位的二进制指数</strong>，不是 IEEE 的无偏指数 <span class="arithmatex">\(k\)</span>。</p>
+<p>这里 <span class="arithmatex">\(f\)</span> 是科学计数法的尾数，<span class="arithmatex">\(k\)</span> 是它的指数。例子：<span class="arithmatex">\(f=1025/1024=1.0009765625\)</span>、<span class="arithmatex">\(k=0\)</span>，所以 <span class="arithmatex">\(x=f\cdot2^0=1.0009765625\)</span>。</p>
+<p>因此内部 <code>exp</code> 存放的就是 IEEE 的无偏指数；它与位串中<strong>加上偏置后</strong>的指数域相差一个偏置 <span class="arithmatex">\(b\)</span>，这个换算由解码/编码函数完成，使用者不需要参与。</p>
 <h3 id="_1">等价位一致：表示不同，不是语义不同</h3>
-<p>内部指数只是改变了 <span class="arithmatex">\(2\)</span> 的幂如何分配到 <span class="arithmatex">\(M\)</span> 和 <span class="arithmatex">\(e\)</span>，并没有改变精确数值：</p>
+<p>内部整数尾数只是把小数点固定在第 <span class="arithmatex">\(p-1\)</span> 位之后，并没有改变精确数值：</p>
 <div class="arithmatex">\[
-M2^e=\left(M2^{-(p-1)}\right)2^{e+p-1}=f2^k.
+M2^{e-(p-1)}=\left(M2^{-(p-1)}\right)2^{e}=f2^k.
 \]</div>
-<p>设 <span class="arithmatex">\(D_T\)</span> 是把 IEEE 位串无损解码到内部表示，<span class="arithmatex">\(E_T\)</span> 是按目标格式舍入并编码。对于有限值、有符号零和 Infinity：</p>
+<ul>
+<li>符号：<span class="arithmatex">\(M\)</span> 是整数有效数，<span class="arithmatex">\(e\)</span> 是内部指数，<span class="arithmatex">\(p\)</span> 是精度，<span class="arithmatex">\(f=M/2^{p-1}\)</span> 与 <span class="arithmatex">\(k=e\)</span> 是科学计数法的尾数和指数。</li>
+<li>例子：<span class="arithmatex">\(M=1025\)</span>、<span class="arithmatex">\(e=0\)</span>、<span class="arithmatex">\(p=11\)</span> 时，左边是 <span class="arithmatex">\(1025\cdot2^{-10}\)</span>，右边括号是 <span class="arithmatex">\(1025/1024=1.0009765625\)</span>、指数 <span class="arithmatex">\(0\)</span>，两边都等于 <span class="arithmatex">\(1.0009765625\)</span>。</li>
+</ul>
+<p>设 <span class="arithmatex">\(D_T\)</span> 是把 IEEE 位串无损解码到内部表示，<span class="arithmatex">\(E_T\)</span> 是按目标格式舍入并编码，<span class="arithmatex">\(B\)</span> 是格式 <span class="arithmatex">\(T\)</span> 的合法位串：</p>
 <div class="arithmatex">\[
 E_T(D_T(B))=B.
 \]</div>
+<ul>
+<li>例子：<span class="arithmatex">\(T=\mathrm{FP16}\)</span>、<span class="arithmatex">\(B=\mathtt{0x3C01}\)</span>，解码得到 <span class="arithmatex">\(1025\cdot2^{-10}\)</span>，再编码回 FP16 仍是 <code>0x3C01</code>。</li>
+<li><span class="arithmatex">\(B\)</span> 覆盖有限值、有符号零和 Infinity；NaN payload 是下文说明的例外。</li>
+</ul>
 <p>对于同格式的已实现运算 <span class="arithmatex">\(\odot\)</span>，对外的位级契约是：</p>
 <div class="arithmatex">\[
 E_T\!\left(D_T(a)\odot_{\mathrm{ARP}}D_T(b)\right)
 =a\odot_{\mathrm{IEEE},T}b.
 \]</div>
+<p>其中 <span class="arithmatex">\(\odot\)</span> 是加、减、乘、除或 FMA 之一，<span class="arithmatex">\(a,b\)</span> 是格式 <span class="arithmatex">\(T\)</span> 的位串，<span class="arithmatex">\(\odot_{\mathrm{ARP}}\)</span> 表示内部按任意精度整数计算，<span class="arithmatex">\(\odot_{\mathrm{IEEE},T}\)</span> 表示 IEEE 754 在同格式下的参考结果。</p>
+<ul>
+<li>例子：FP16 的 <span class="arithmatex">\(a=b=\mathtt{0x3C01}\)</span> 表示 <span class="arithmatex">\(1+2^{-10}\)</span>，精确平方为 <span class="arithmatex">\(1+2^{-9}+2^{-20}\)</span>；两侧都舍入到 <span class="arithmatex">\(1+2^{-9}=\mathtt{0x3C02}\)</span>。</li>
+</ul>
 <p>也就是说，右侧的 IEEE 参考运算与左侧的 ARPFloat 运算产生相同的结果位串，包括目标格式舍入、方向性饱和和 Infinity 行为。<strong>内部表示不同不意味着结果可以偏离 IEEE。</strong></p>
 <p>混合格式运算采用同样原则，只是目标格式显式给出：</p>
 <div class="arithmatex">\[
 \operatorname{mixed\_mul}_T(a,b)
 =\mathcal R_{T,r_T}\!\left(D_A(a)\cdot D_B(b)\right).
 \]</div>
+<ul>
+<li><span class="arithmatex">\(a,b\)</span> 分别是格式 <span class="arithmatex">\(A,B\)</span> 的位串，<span class="arithmatex">\(D_A,D_B\)</span> 把它们无损解码为精确值。</li>
+<li><span class="arithmatex">\(T\)</span> 是目标格式，<span class="arithmatex">\(r_T\)</span> 是 <span class="arithmatex">\(T\)</span> 的舍入模式，<span class="arithmatex">\(\mathcal R_{T,r_T}\)</span> 表示保留 <span class="arithmatex">\(p_T\)</span> 位有效数的一次舍入。</li>
+<li>例子：<span class="arithmatex">\(a=\mathtt{0x3C01}\)</span>（FP16，<span class="arithmatex">\(1+2^{-10}\)</span>）乘 <span class="arithmatex">\(b=\mathtt{0x4000}\)</span>（FP16，<span class="arithmatex">\(2\)</span>），精确实数为 <span class="arithmatex">\(2+2^{-9}\)</span>，它能在 FP32 中精确表示，所以 <span class="arithmatex">\(T=\mathrm{FP32}\)</span> 时结果是 <code>0x40002000</code>。</li>
+</ul>
 <p>这里乘法先按解码后的精确实数值计算，再向目标 <span class="arithmatex">\(T\)</span> 舍入一次；不是先把输入近似转成 <code>f64</code>，也不是先舍入到某个内部浮点格式。</p>
 <p>这一契约通过以下测试验证：</p>
 <ul>
@@ -924,7 +986,7 @@ E_T\!\left(D_T(a)\odot_{\mathrm{ARP}}D_T(b)\right)
 <li>非零混合乘法与同目标格式 <code>FMA(a,b,+0)</code> 的位级等价测试，以及零乘法的 IEEE 符号测试。</li>
 <li><code>tests/ieee754_conformance.rs</code> 使用本机 FP32/FP64 作为独立参考，对加、减、乘、除、FMA 和格式转换执行特殊值组合及随机位模式差分测试。</li>
 </ul>
-<p>差分回归还覆盖两个容易出错的边界：相反符号零在加减法中的结果符号，以及最小/最大非规格化数相除。后者要求先把有效数左移对齐，同时<strong>减小</strong>内部指数，确保 <span class="arithmatex">\(M2^e\)</span> 保持不变。</p>
+<p>差分回归还覆盖两个容易出错的边界：相反符号零在加减法中的结果符号，以及最小/最大非规格化数相除。后者要求先把有效数左移对齐，同时<strong>减小</strong>内部指数，确保 <span class="arithmatex">\(M2^{e-(p-1)}\)</span> 保持不变。</p>
 <div class="admonition note">
 <p class="admonition-title">等价范围</p>
 <p>NaN 的任意原始 payload 会被规范化，因此不属于逐位 payload 保留范围。自定义非 IEEE 格式使用相同的精确计算与舍入框架，但没有对应的标准 IEEE 位编码可供比较。</p>
@@ -936,25 +998,150 @@ E_T\!\left(D_T(a)\odot_{\mathrm{ARP}}D_T(b)\right)
 \text{frac 位数}=p-1,\qquad
 b=2^{q-1}-1.
 \]</div>
-<p>把位串解释为三个无符号字段 <span class="arithmatex">\(S,R,F\)</span>：符号、原始指数和尾数。记 <span class="arithmatex">\(R\)</span> 的正常范围为 <span class="arithmatex">\(1\leq R\leq2^q-2\)</span>，则科学计数法指数为 <span class="arithmatex">\(k=R-b\)</span>。</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>FP16</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(q\)</span></td>
+<td>指数域位数</td>
+<td><span class="arithmatex">\(5\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p\)</span></td>
+<td>有效精度，含隐含前导位</td>
+<td><span class="arithmatex">\(11\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(1+q+(p-1)\)</span></td>
+<td>总位宽 = 符号 1 位 + 指数 <span class="arithmatex">\(q\)</span> 位 + 小数 <span class="arithmatex">\(p-1\)</span> 位</td>
+<td><span class="arithmatex">\(16\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(b\)</span></td>
+<td>指数偏置 <span class="arithmatex">\(2^{q-1}-1\)</span></td>
+<td><span class="arithmatex">\(15\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>把位串解释为三个无符号字段 <span class="arithmatex">\(S,R,F\)</span>：符号、偏置指数和显式小数。记科学计数法指数为 <span class="arithmatex">\(k=R-b\)</span>：</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>FP16 <code>0x3C01</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(S\)</span></td>
+<td>符号位</td>
+<td><span class="arithmatex">\(0\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(R\)</span></td>
+<td>偏置指数域的整数值，<span class="arithmatex">\(0\leq R\leq2^q-1\)</span></td>
+<td><span class="arithmatex">\(15\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(F\)</span></td>
+<td>显式小数域的整数值，<span class="arithmatex">\(0\leq F&lt;2^{p-1}\)</span></td>
+<td><span class="arithmatex">\(1\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(k\)</span></td>
+<td>无偏指数 <span class="arithmatex">\(R-b\)</span></td>
+<td><span class="arithmatex">\(0\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>正常数满足 <span class="arithmatex">\(1\leq R\leq2^q-2\)</span>；<span class="arithmatex">\(R=0\)</span> 表示非规格化数或零，<span class="arithmatex">\(R=2^q-1\)</span> 表示 Infinity 或 NaN。</p>
 <h3 id="_2">解码到内部表示</h3>
 <p>有限数按下式转换：</p>
 <div class="arithmatex">\[
 (s,M,e)=
 \begin{cases}
-\left(S,\;2^{p-1}+F,\;R-b-p+1\right),
+\left(S,\;2^{p-1}+F,\;R-b\right),
  &amp; 1\leq R\leq2^q-2,\\[4pt]
-\left(S,\;F,\;1-b-p+1\right),
+\left(S,\;F,\;1-b\right),
  &amp; R=0,\;F\neq0,\\[4pt]
-\left(S,\;0,\;1-b-p+1\right),
+\left(S,\;0,\;1-b\right),
  &amp; R=0,\;F=0.
 \end{cases}
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(S,R,F\)</span></td>
+<td>输入的符号位、偏置指数、显式小数</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(s,M,e\)</span></td>
+<td>输出的内部符号、整数有效数、内部指数</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p,q,b\)</span></td>
+<td>精度、指数位宽、偏置，见本节开头</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li>第一行是规格化数，隐含最高位 <span class="arithmatex">\(2^{p-1}\)</span> 被显式补回 <span class="arithmatex">\(M\)</span>。</li>
-<li>第二行是 IEEE 非规格化数；ARPFloat 不把它编码为特殊位模式，而是保留 <span class="arithmatex">\(M=F\)</span> 并统一后续运算。</li>
+<li>第一行是规格化数：隐含最高位 <span class="arithmatex">\(2^{p-1}\)</span> 被显式补回 <span class="arithmatex">\(M\)</span>，指数为 <span class="arithmatex">\(R-b\)</span>。</li>
+<li>第二行是 IEEE 非规格化数；ARPFloat 不把它编码为特殊位模式，而是保留 <span class="arithmatex">\(M=F\)</span>，并把指数固定为 <span class="arithmatex">\(1-b\)</span>。</li>
 <li>第三行说明 <span class="arithmatex">\(F=0\)</span> 产生零；符号 <span class="arithmatex">\(S\)</span> 仍然保留，因此能区分 <span class="arithmatex">\(+0\)</span> 与 <span class="arithmatex">\(-0\)</span>。</li>
 </ul>
+<p>三个 FP16 实例：</p>
+<table>
+<thead>
+<tr>
+<th>位串</th>
+<th><span class="arithmatex">\(S,R,F\)</span></th>
+<th>分支</th>
+<th><span class="arithmatex">\(M\)</span></th>
+<th><span class="arithmatex">\(e\)</span></th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x3C01</code></td>
+<td><span class="arithmatex">\(0,15,1\)</span></td>
+<td>规格化</td>
+<td><span class="arithmatex">\(1025\)</span></td>
+<td><span class="arithmatex">\(0\)</span></td>
+<td><span class="arithmatex">\(1+2^{-10}\)</span></td>
+</tr>
+<tr>
+<td><code>0x0001</code></td>
+<td><span class="arithmatex">\(0,0,1\)</span></td>
+<td>非规格化</td>
+<td><span class="arithmatex">\(1\)</span></td>
+<td><span class="arithmatex">\(-14\)</span></td>
+<td><span class="arithmatex">\(2^{-24}\)</span></td>
+</tr>
+<tr>
+<td><code>0x8000</code></td>
+<td><span class="arithmatex">\(1,0,0\)</span></td>
+<td>零</td>
+<td><span class="arithmatex">\(0\)</span></td>
+<td><span class="arithmatex">\(-14\)</span></td>
+<td><span class="arithmatex">\(-0\)</span></td>
+</tr>
+</tbody>
+</table>
+<div class="d2"><svg data-d2-version="v0.12.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1050 176" role="img" aria-label="Diagram"><svg class="d2-a99599015d074b05abce62c2f9d101ba d2-svg" width="1050" height="176" viewBox="-21 -21 1050 176"><rect x="-21" y="-21" width="1050" height="176" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style>.d2-a99599015d074b05abce62c2f9d101ba .text-bold{font-family:d2-a99599015d074b05abce62c2f9d101ba-font-bold}@font-face{font-family:d2-a99599015d074b05abce62c2f9d101ba-font-bold;src:url(data:font/woff2;base64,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)}.shape{shape-rendering:geometricPrecision;stroke-linejoin:round}.connection{stroke-linecap:round;stroke-linejoin:round}.d2-a99599015d074b05abce62c2f9d101ba .fill-N7{fill:#FFFFFF}.d2-a99599015d074b05abce62c2f9d101ba .stroke-B2{stroke:#0F66B7}.appendix text.text{fill:#0A0F25}</style><g class="ZnAxNl8zYzAxX2RlY29kZQ=="><g class="shape"><rect x="0" y="0" width="1008" height="134" rx="10" stroke="#B6C5DE" fill="#F6F8FC" style="stroke-width:1;" /></g><text x="504" y="33" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:28px">FP16 0x3C01 的位域</text></g><g class="ZnAxNl8zYzAxX2RlY29kZS5zaWdu"><g class="shape"><rect x="16" y="46" width="61" height="72" stroke="white" fill="#C8D2FF" style="stroke-width:2;" stroke-opacity="0" /></g><text x="46.5" y="80" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:15px"><tspan x="46.5" dy="0">S=0</tspan><tspan x="46.5" dy="17">1 bit</tspan></text></g><g class="ZnAxNl8zYzAxX2RlY29kZS5leHBvbmVudA=="><g class="shape"><rect x="77" y="46" width="305" height="72" stroke="white" fill="#FFEDC7" style="stroke-width:2;" stroke-opacity="0" /></g><text x="229.5" y="72.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:15px"><tspan x="229.5" dy="0">R=15</tspan><tspan x="229.5" dy="16.333333">01111</tspan><tspan x="229.5" dy="16.333333">5 bits</tspan></text></g><g class="ZnAxNl8zYzAxX2RlY29kZS5mcmFjdGlvbg=="><g class="shape"><rect x="382" y="46" width="610" height="72" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="687" y="72.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:15px"><tspan x="687" dy="0">F=1</tspan><tspan x="687" dy="16.333333">0000000001</tspan><tspan x="687" dy="16.333333">10 bits</tspan></text></g><g class="shared-border" pointer-events="none" aria-hidden="true"><rect x="16" y="46" width="976" height="72" stroke="white" fill="none" class="shape" style="stroke-width:2;" /><line x1="77" x2="77" y1="46" y2="118" stroke="white" class="shape" style="stroke-width:2;" /><line x1="382" x2="382" y1="46" y2="118" stroke="white" class="shape" style="stroke-width:2;" /></g></svg></svg></div>
 <p>对应的数值公式为：</p>
 <div class="arithmatex">\[
 x=
@@ -965,16 +1152,32 @@ x=
  &amp; R=0,\;F\neq0.
 \end{cases}
 \]</div>
+<ul>
+<li><span class="arithmatex">\(1+F/2^{p-1}\)</span> 是规格化数的科学计数法尾数（隐含前导位为 <span class="arithmatex">\(1\)</span>）。</li>
+<li>第二个分支没有隐含位，等价于 <span class="arithmatex">\(F\cdot2^{1-b-(p-1)}\)</span>。</li>
+<li>例子：<code>0x3C01</code> 的 <span class="arithmatex">\(R=15,b=15\)</span>，指数 <span class="arithmatex">\(2^{15-15}=1\)</span>；尾数 <span class="arithmatex">\(1+1/1024\)</span>，乘积为 <span class="arithmatex">\(1.0009765625\)</span>。</li>
+<li>例子：<code>0x0001</code> 的 <span class="arithmatex">\(F=1,p=11,b=15\)</span>，得到 <span class="arithmatex">\((1/1024)\cdot2^{1-15}=2^{-10}\cdot2^{-14}=2^{-24}\)</span>。</li>
+</ul>
 <h3 id="ieee">编码回 IEEE</h3>
 <p>对于已规格化到精度 <span class="arithmatex">\(p\)</span> 的正常数：</p>
 <div class="arithmatex">\[
-R=e+b+p-1,\qquad F=M-2^{p-1}.
+R=e+b,\qquad F=M-2^{p-1}.
 \]</div>
+<ul>
+<li><span class="arithmatex">\(e,M\)</span> 是内部指数与有效数，<span class="arithmatex">\(p\)</span> 是精度，<span class="arithmatex">\(b\)</span> 是偏置。</li>
+<li><span class="arithmatex">\(R\)</span> 是写回位串的偏置指数，<span class="arithmatex">\(F\)</span> 是去掉隐含前导位后剩下的小数域。</li>
+<li>例子：内部 <span class="arithmatex">\((M,e)=(1025,0)\)</span>、FP16 的 <span class="arithmatex">\(p=11,b=15\)</span>，得到 <span class="arithmatex">\(R=0+15=15\)</span>、<span class="arithmatex">\(F=1025-1024=1\)</span>，即 <code>0x3C01</code>。</li>
+</ul>
 <p>对于落在 IEEE 非规格化范围的数：</p>
 <div class="arithmatex">\[
 R=0,\qquad
 F=x\cdot(-1)^S\cdot2^{b+p-2}.
 \]</div>
+<ul>
+<li><span class="arithmatex">\(x\)</span> 是被编码的精确值，<span class="arithmatex">\(S\)</span> 是它的符号。</li>
+<li>因子 <span class="arithmatex">\(2^{b+p-2}\)</span> 把非规格化数的权重放大回整数格点。</li>
+<li>例子：<span class="arithmatex">\(x=2^{-24}\)</span>、FP16 的 <span class="arithmatex">\(b=15,p=11\)</span>，得到 <span class="arithmatex">\(F=2^{-24}\cdot2^{24}=1\)</span>，即 <code>0x0001</code>。</li>
+</ul>
 <p>这里的第二个等式是数学定义；实现实际对整数有效数执行移位和舍入，不经过本机浮点除法。</p>
 <table>
 <thead>
@@ -1036,7 +1239,7 @@ F=x\cdot(-1)^S\cdot2^{b+p-2}.
 <td style="text-align: right;">5</td>
 <td style="text-align: right;">11</td>
 <td style="text-align: right;">15</td>
-<td style="text-align: right;"><span class="arithmatex">\([-14,5]\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\([-14,15]\)</span></td>
 </tr>
 <tr>
 <td>FP32</td>
@@ -1044,7 +1247,7 @@ F=x\cdot(-1)^S\cdot2^{b+p-2}.
 <td style="text-align: right;">8</td>
 <td style="text-align: right;">24</td>
 <td style="text-align: right;">127</td>
-<td style="text-align: right;"><span class="arithmatex">\([-126,104]\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\([-126,127]\)</span></td>
 </tr>
 <tr>
 <td>FP64</td>
@@ -1052,7 +1255,7 @@ F=x\cdot(-1)^S\cdot2^{b+p-2}.
 <td style="text-align: right;">11</td>
 <td style="text-align: right;">53</td>
 <td style="text-align: right;">1023</td>
-<td style="text-align: right;"><span class="arithmatex">\([-1022,971]\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\([-1022,1023]\)</span></td>
 </tr>
 <tr>
 <td>FP128</td>
@@ -1060,11 +1263,14 @@ F=x\cdot(-1)^S\cdot2^{b+p-2}.
 <td style="text-align: right;">15</td>
 <td style="text-align: right;">113</td>
 <td style="text-align: right;">16383</td>
-<td style="text-align: right;"><span class="arithmatex">\([-16382,16271]\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\([-16382,16383]\)</span></td>
 </tr>
 </tbody>
 </table>
 <ul>
+<li>表中 <span class="arithmatex">\(q\)</span> 是 IEEE 指数域位数，<span class="arithmatex">\(p\)</span> 是有效精度，<span class="arithmatex">\(b=2^{q-1}-1\)</span> 是偏置。</li>
+<li><span class="arithmatex">\(e\)</span> 的范围由 <span class="arithmatex">\(R\in[1,2^q-2]\)</span> 代入 <span class="arithmatex">\(e=R-b\)</span> 得到，因此与 IEEE 的无偏指数范围一致。</li>
+<li>例子：FP16 的最大正常数 <code>0x7BFF</code> 有 <span class="arithmatex">\(R=30\)</span>、<span class="arithmatex">\(F=1023\)</span>，因此 <span class="arithmatex">\(M=2047\)</span>、<span class="arithmatex">\(e=30-15=15\)</span>，数值 <span class="arithmatex">\(2047\cdot2^{15-10}=65504\)</span>。</li>
 <li>FP128 的指数和尾数都按任意精度位串处理，不会先压缩进 <code>u128</code>。</li>
 <li>自定义 <code>Semantics(exponent_len,precision)</code> 不需要服从这些固定 bias。</li>
 </ul>
@@ -1074,28 +1280,30 @@ F=x\cdot(-1)^S\cdot2^{b+p-2}.
 S=0,\quad R=15,\quad F=0,
 \]</div>
 <div class="arithmatex">\[
-M=2^{10}=1024,\qquad e=15-15-10=-10,
+M=2^{10}=1024,\qquad e=15-15=0,
 \]</div>
 <div class="arithmatex">\[
-x=1024\cdot2^{-10}=1.
+x=1024\cdot2^{0-10}=1024\cdot2^{-10}=1.
 \]</div>
 <h3 id="fp16-0x0001">FP16 最小正非规格化数 <code>0x0001</code></h3>
 <div class="arithmatex">\[
-M=1,\qquad e=1-15-10=-24,
-\qquad x=2^{-24}.
+R=0,\quad F=1,\quad M=F=1,\qquad e=1-15=-14,
+\]</div>
+<div class="arithmatex">\[
+x=1\cdot2^{-14-10}=2^{-24}.
 \]</div>
 <h3 id="fp16-0x03ff">FP16 最大非规格化数 <code>0x03ff</code></h3>
 <div class="arithmatex">\[
-M=1023,\qquad e=-24,
+M=1023,\qquad e=-14,
 \qquad x=1023\cdot2^{-24}=2^{-14}-2^{-24}.
 \]</div>
 <p>它与最小正常数 <span class="arithmatex">\(2^{-14}\)</span> 的间距正好是 <span class="arithmatex">\(2^{-24}\)</span>。</p>
 <h3 id="fp32-0x3f800000">FP32 <code>0x3f800000</code></h3>
 <div class="arithmatex">\[
-R=127,\quad F=0,\quad M=2^{23},\quad e=127-127-23=-23,
+R=127,\quad F=0,\quad M=2^{23},\quad e=127-127=0,
 \]</div>
 <div class="arithmatex">\[
-x=2^{23}\cdot2^{-23}=1.
+x=2^{23}\cdot2^{0-23}=2^{23}\cdot2^{-23}=1.
 \]</div>
 <h2 id="5-rust-python">5. Rust 与 Python</h2>
 <h3 id="rust">Rust</h3>

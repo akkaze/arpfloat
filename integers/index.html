@@ -731,6 +731,37 @@
 [0,2^N-1],&amp;t=\mathrm{unsigned}.
 \end{cases}
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>INT4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(N\)</span></td>
+<td>位宽</td>
+<td><span class="arithmatex">\(4\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(t\)</span></td>
+<td>有符号性</td>
+<td><code>signed</code></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\mathcal D_{N,t}\)</span></td>
+<td>该语义下全部可表示值</td>
+<td><span class="arithmatex">\([-8,7]\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(2^{N-1}\)</span></td>
+<td>符号位的权重</td>
+<td><span class="arithmatex">\(8\)</span></td>
+</tr>
+</tbody>
+</table>
 <ul>
 <li><code>INT4</code>：<span class="arithmatex">\(N=4\)</span>，范围为 <span class="arithmatex">\([-8,7]\)</span>。</li>
 <li><code>UINT4</code>：<span class="arithmatex">\(N=4\)</span>，范围为 <span class="arithmatex">\([0,15]\)</span>。</li>
@@ -743,6 +774,32 @@
 <div class="arithmatex">\[
 u=x\bmod 2^N,\qquad 0\leq u&lt;2^N.
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>INT4 例子 <span class="arithmatex">\(x=-1\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(x\)</span></td>
+<td>任意数学整数（构造输入）</td>
+<td><span class="arithmatex">\(-1\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(N\)</span></td>
+<td>位宽</td>
+<td><span class="arithmatex">\(4\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(u\)</span></td>
+<td>非负的模结果，即位模式</td>
+<td><span class="arithmatex">\(15\)</span></td>
+</tr>
+</tbody>
+</table>
 <p>这里使用数学上的非负模，而不是某些语言中可能为负的余数。位串的解释为：</p>
 <div class="arithmatex">\[
 \operatorname{wrap}_{N,t}(x)=
@@ -752,14 +809,40 @@ u,&amp;t=\mathrm{signed}\ \land\ u&lt;2^{N-1},\\[2pt]
 u-2^N,&amp;t=\mathrm{signed}\ \land\ u\geq2^{N-1}.
 \end{cases}
 \]</div>
-<p>因此：</p>
-<div class="arithmatex">\[
-\operatorname{wrap}_{4,\mathrm{signed}}(15)=15-16=-1,
-\]</div>
-<div class="arithmatex">\[
-\operatorname{wrap}_{4,\mathrm{unsigned}}(-1)=(-1)\bmod16=15.
-\]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>INT4 例子 <span class="arithmatex">\(x=15\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(u\)</span></td>
+<td>上一步的 <span class="arithmatex">\(N\)</span> 位位模式</td>
+<td><span class="arithmatex">\(15\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(t\)</span></td>
+<td>有符号性</td>
+<td><code>signed</code></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(u-2^N\)</span></td>
+<td>最高位为 1 时减去 <span class="arithmatex">\(2^N\)</span>，得到负值</td>
+<td><span class="arithmatex">\(15-16=-1\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\operatorname{wrap}_{N,t}(x)\)</span></td>
+<td>回绕后的数学值</td>
+<td><span class="arithmatex">\(-1\)</span></td>
+</tr>
+</tbody>
+</table>
+<div class="d2"><svg data-d2-version="v0.12.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 562 164" role="img" aria-label="Diagram"><svg class="d2-01e71fa832844bbea8fff92d5af7dfa7 d2-svg" width="562" height="164" viewBox="-21 -21 562 164"><rect x="-21" y="-21" width="562" height="164" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style>.d2-01e71fa832844bbea8fff92d5af7dfa7 .text-bold{font-family:d2-01e71fa832844bbea8fff92d5af7dfa7-font-bold}@font-face{font-family:d2-01e71fa832844bbea8fff92d5af7dfa7-font-bold;src:url(data:font/woff2;base64,d09GMgABAAAAAAM4AAoAAAAABKgAAALuAAILhQAAAAAAAAAAAAAAAAAAAAAAAAAABmAAZAqEKIMsCxYAATYCJAMkBCAFNgcgg7EBAICqqqrqn3TxpVTdM7wiEjLDIw7lBVCVEFlVCVmRWVABFVUFCZWVFQUBFV7hAenhFukO7lVeWe51qMzyiggv8CooK6gMgMw6eHplVkF5gVtWAmRWOcTFAWrPgKqKgqiqSwEsAAV1Sg8PKIA6VB4qCwpgySqAhAJIgHKD/+r2fscUa9B8PMAVPKyJZXHxMDwhDHNzepxoGNoWEyh5h9wgALIuF4DH6u2NKLBP7AZpQ0ppJaV+EvkfoIA2/dChg7MkSPi+/MsPgtoSNycQF68wiGuyCSQUSgUKAUTQbGF+kBgKSYJx7mGKaR4nzYu+r5Lv5nel/6vf87v+hv+l/5n/iX9mmh7BpqF8OzAAeMAPrAI0QA/wGk60zHyhDgaVMnp7eCQSixprAwP6KZvJmLRjnf1mfMHJlFTaBqJEsBhswGobsEfmbXtTCKtNNmPe64INGBHFaJvL2PlzH8Tt+Y9GHZueN5l3Phwx3vvD6WJ9U6z07OkuJy5nTn/TEyubX5v6xmVOdL+ywiojvuvdb7UlZ8VKb9R4Hw8fERGRs3I3/yLVHGxms6u7ZsaKeqw4dl3vLtzw/nipWPiisD6ztJxfJ9k474ZbV9wr/5NsvNUg2Wh1Hj5wVu+Pvjr5W6PR6hw68Lp+JPLy5FV+jF1yb7iXYmxriTN/Xrhztplt6upI9dZZ72zfu3Zh79zas2v65OSpXXOEbNnttNvuarnsrrbbbqe0GK/uyDvOjtxifHhxZ85xduarTNXqlVruvkdHh47pWo2LodeeuUWnonr97Z/H3/SGSldfWVuefn7aA+APVUl76sF/O58/MfDA9bBQvwexlX/3ZE3+S3nvvf2J/rfh4+of3INlh0NZqK3+3xD2+hP9ifBxljuuCctPSfE9yAhJsYekPEdS3kVcSrbJGLczxZBSo+ENIhwlxOgC1o5tHvQsq/VNBLkNOEyFF1jiKCUOU+Q5lkmxRIU9HKTCMZ5GMUnh/8S+gyoAAABgAAA=)}.shape{shape-rendering:geometricPrecision;stroke-linejoin:round}.connection{stroke-linecap:round;stroke-linejoin:round}.d2-01e71fa832844bbea8fff92d5af7dfa7 .fill-N7{fill:#FFFFFF}.d2-01e71fa832844bbea8fff92d5af7dfa7 .stroke-B2{stroke:#0F66B7}.appendix text.text{fill:#0A0F25}</style><g class="aW50NF9iaXRz"><g class="shape"><rect x="0" y="0" width="520" height="122" rx="10" stroke="#B6C5DE" fill="#F6F8FC" style="stroke-width:1;" /></g><text x="260" y="33" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:28px">INT4 值 0xF 的 4 位模式</text></g><g class="aW50NF9iaXRzLmIz"><g class="shape"><rect x="16" y="46" width="122" height="60" stroke="white" fill="#C8D2FF" style="stroke-width:2;" stroke-opacity="0" /></g><text x="77" y="73.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:16px"><tspan x="77" dy="0">1</tspan><tspan x="77" dy="18.5">符号位</tspan></text></g><g class="aW50NF9iaXRzLmIy"><g class="shape"><rect x="138" y="46" width="122" height="60" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="199" y="81.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:16px">1</text></g><g class="aW50NF9iaXRzLmIx"><g class="shape"><rect x="260" y="46" width="122" height="60" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="321" y="81.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:16px">1</text></g><g class="aW50NF9iaXRzLmIw"><g class="shape"><rect x="382" y="46" width="122" height="60" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="443" y="81.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:16px">1</text></g><g class="shared-border" pointer-events="none" aria-hidden="true"><rect x="16" y="46" width="488" height="60" stroke="white" fill="none" class="shape" style="stroke-width:2;" /><line x1="138" x2="138" y1="46" y2="106" stroke="white" class="shape" style="stroke-width:2;" /><line x1="260" x2="260" y1="46" y2="106" stroke="white" class="shape" style="stroke-width:2;" /><line x1="382" x2="382" y1="46" y2="106" stroke="white" class="shape" style="stroke-width:2;" /></g></svg></svg></div>
 <ul>
+<li>同一组位 <code>1111</code> 按 <code>UINT4</code> 解释是 <span class="arithmatex">\(15\)</span>，按 <code>INT4</code> 解释是 <span class="arithmatex">\(-1\)</span>。</li>
 <li>这一步是<strong>构造语义</strong>，不是饱和。</li>
 <li>内部不保留“负零”：零的幅度为零，符号被规范化。</li>
 </ul>
@@ -768,13 +851,79 @@ u-2^N,&amp;t=\mathrm{signed}\ \land\ u\geq2^{N-1}.
 <div class="arithmatex">\[
 a*b=\operatorname{wrap}_{N,t}(ab).
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>INT4 例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(a,b\)</span></td>
+<td>两个同语义输入</td>
+<td><span class="arithmatex">\(3,5\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(ab\)</span></td>
+<td>任意精度的数学乘积</td>
+<td><span class="arithmatex">\(15\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\operatorname{wrap}_{N,t}\)</span></td>
+<td>按位宽与有符号性回绕</td>
+<td>回绕后为 <span class="arithmatex">\(-1\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(N,t\)</span></td>
+<td>位宽与有符号性</td>
+<td><span class="arithmatex">\(4,\mathrm{signed}\)</span></td>
+</tr>
+</tbody>
+</table>
 <p>若内部保存符号位 <span class="arithmatex">\(\sigma_a,\sigma_b\)</span> 和非负幅度 <span class="arithmatex">\(A,B\)</span>，实现相当于：</p>
 <div class="arithmatex">\[
 \sigma_p=\sigma_a\oplus\sigma_b,\qquad P=A\cdot B,
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\sigma_a,\sigma_b\)</span></td>
+<td>两个输入的符号位</td>
+<td><span class="arithmatex">\(0,0\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\oplus\)</span></td>
+<td>异或，得到结果符号</td>
+<td><span class="arithmatex">\(0\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(A,B\)</span></td>
+<td>两个输入的非负幅度</td>
+<td><span class="arithmatex">\(3,5\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(P\)</span></td>
+<td>任意精度幅度乘积</td>
+<td><span class="arithmatex">\(15\)</span></td>
+</tr>
+</tbody>
+</table>
 <div class="arithmatex">\[
 a*b=\operatorname{wrap}_{N,t}((-1)^{\sigma_p}P).
 \]</div>
+<ul>
+<li>例子：<span class="arithmatex">\((-1)^0\cdot15=15\)</span>，再按 <code>INT4</code> 回绕为 <span class="arithmatex">\(-1\)</span>。</li>
+<li>若符号不同，例如 <span class="arithmatex">\(3\times(-5)\)</span>，则 <span class="arithmatex">\(\sigma_p=1\)</span>、<span class="arithmatex">\(P=15\)</span>，回绕后的值是 <span class="arithmatex">\(-15\)</span> 按同一规则得到的 <span class="arithmatex">\(1\)</span>。</li>
+</ul>
 <p><code>BigInt</code> 乘法不会在 INT4 的 4 位处提前截断；只有在精确乘积形成后才按目标语义回绕。</p>
 <h3 id="int4">INT4 示例</h3>
 <div class="arithmatex">\[
@@ -801,10 +950,55 @@ a*b=\operatorname{wrap}_{N,t}((-1)^{\sigma_p}P).
 <div class="arithmatex">\[
 \operatorname{Float}_{p,r}(a)=\mathcal R_{p,r}(a),
 \]</div>
-<p>其中 <span class="arithmatex">\(\mathcal R_{p,r}\)</span> 是按舍入模式 <span class="arithmatex">\(r\)</span> 保留最多 <span class="arithmatex">\(p\)</span> 个有效二进制位。</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(a\)</span></td>
+<td>输入的整数数学值</td>
+<td><code>INT32</code> 的 <span class="arithmatex">\(2^{24}+1\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\sigma\)</span></td>
+<td>符号位</td>
+<td><span class="arithmatex">\(0\)</span></td>
+</tr>
+<tr>
+<td>(A=</td>
+<td>a</td>
+<td>)</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p\)</span></td>
+<td>目标有效精度</td>
+<td>FP32 的 <span class="arithmatex">\(24\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(r\)</span></td>
+<td>目标舍入模式</td>
+<td><code>NearestTiesToEven</code></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\mathcal R_{p,r}\)</span></td>
+<td>保留最多 <span class="arithmatex">\(p\)</span> 个有效二进制位</td>
+<td>—</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\operatorname{Float}_{p,r}(a)\)</span></td>
+<td>转换结果</td>
+<td><span class="arithmatex">\(16\,777\,216\)</span></td>
+</tr>
+</tbody>
+</table>
 <ul>
 <li>若 <span class="arithmatex">\(a\)</span> 能精确表示，则转换无误差。</li>
-<li>否则只进行一次目标格式舍入。</li>
+<li>否则只进行一次目标格式舍入；上例 <span class="arithmatex">\(16\,777\,217\)</span> 正好是 <span class="arithmatex">\(16\,777\,216\)</span> 与 <span class="arithmatex">\(16\,777\,218\)</span> 的中点，平局取偶数得到 <span class="arithmatex">\(16\,777\,216\)</span>。</li>
 <li>符号、零和负值都直接映射到 Float 内部表示，不需要先经过 <code>i64</code> 或 <code>f64</code>。</li>
 </ul>
 <h2 id="5-int-float">5. Int × Float 的精确乘积</h2>
@@ -812,15 +1006,52 @@ a*b=\operatorname{wrap}_{N,t}((-1)^{\sigma_p}P).
 <div class="arithmatex">\[
 b=(-1)^sM2^e,
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>例子 <span class="arithmatex">\(b=0.75\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(s\)</span></td>
+<td>浮点符号位</td>
+<td><span class="arithmatex">\(0\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(M\)</span></td>
+<td>整数有效数，不要求规范化</td>
+<td><span class="arithmatex">\(3\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(e\)</span></td>
+<td>作用在 <span class="arithmatex">\(M\)</span> 最低位上的指数</td>
+<td><span class="arithmatex">\(-2\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(b\)</span></td>
+<td>被表示的精确值</td>
+<td><span class="arithmatex">\(3\cdot2^{-2}\)</span></td>
+</tr>
+</tbody>
+</table>
 <p>整数为 <span class="arithmatex">\(a=(-1)^\sigma A\)</span>，则混合乘积为：</p>
 <div class="arithmatex">\[
 ab=(-1)^{\sigma\oplus s}(A M)2^e.
 \]</div>
+<ul>
+<li><span class="arithmatex">\(\sigma\)</span> 是整数符号位，<span class="arithmatex">\(A=|a|\)</span> 是非负幅度，<span class="arithmatex">\(\oplus\)</span> 是异或。</li>
+<li>例子：<code>INT4</code> 的 <span class="arithmatex">\(a=-8\)</span> 与 <span class="arithmatex">\(b=3\cdot2^{-2}\)</span> 相乘，得到 <span class="arithmatex">\((-1)^{1\oplus0}(8\cdot3)\cdot2^{-2}=-24\cdot2^{-2}=-6\)</span>。</li>
+</ul>
 <p>目标格式 <span class="arithmatex">\(t\)</span> 下的混合乘法为：</p>
 <div class="arithmatex">\[
-\operatorname{int\_mul}_t(a,b)=\mathcal R_{t,r_t}(ab).
+\operatorname{mul}_t(a,b)=\mathcal R_{t,r_t}(ab).
 \]</div>
 <ul>
+<li><span class="arithmatex">\(t\)</span> 是目标格式，<span class="arithmatex">\(r_t\)</span> 是它的舍入模式，<span class="arithmatex">\(\mathcal R_{t,r_t}\)</span> 只舍入一次。</li>
+<li>上例目标取 FP32 时，<span class="arithmatex">\(-6\)</span> 可精确表示，结果为 <code>-6.0</code>。</li>
 <li><span class="arithmatex">\(A M\)</span> 使用任意精度整数计算。</li>
 <li>指数对齐使用整数移位，不构造低精度中间 Float。</li>
 <li>最终结果只舍入一次，位级等价于同目标格式下以 <span class="arithmatex">\(+0\)</span> 初始化的融合 FMA。</li>

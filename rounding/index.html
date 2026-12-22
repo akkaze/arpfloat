@@ -847,6 +847,37 @@
 x^-=\max\{y\in\mathcal S:y\leq x\},\qquad
 x^+=\min\{y\in\mathcal S:y\geq x\}.
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>例子 <span class="arithmatex">\(x=1+2^{-11}\)</span>（FP16）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\mathcal S\)</span></td>
+<td>目标格式的全部有限可表示值</td>
+<td>包含 <span class="arithmatex">\(1\)</span>、<span class="arithmatex">\(1+2^{-10}\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x\)</span></td>
+<td>待舍入的精确实数</td>
+<td><span class="arithmatex">\(1.00048828125\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x^-\)</span></td>
+<td>不超过 <span class="arithmatex">\(x\)</span> 的最大可表示值</td>
+<td><span class="arithmatex">\(1=\mathtt{0x3C00}\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x^+\)</span></td>
+<td>不小于 <span class="arithmatex">\(x\)</span> 的最小可表示值</td>
+<td><span class="arithmatex">\(1+2^{-10}=\mathtt{0x3C01}\)</span></td>
+</tr>
+</tbody>
+</table>
 <p>若 <span class="arithmatex">\(x\in\mathcal S\)</span>，则 <span class="arithmatex">\(x^-=x^+=x\)</span>，所有舍入模式都应保持精确值不变。</p>
 <p>方向性舍入可以写成：</p>
 <div class="arithmatex">\[
@@ -854,6 +885,11 @@ x^+=\min\{y\in\mathcal S:y\geq x\}.
 \qquad
 \mathcal R_{\mathrm{Negative}}(x)=x^-.
 \]</div>
+<ul>
+<li><span class="arithmatex">\(\mathcal R_{\mathrm{Positive}}\)</span> 向 <span class="arithmatex">\(+\infty\)</span> 取，<span class="arithmatex">\(\mathcal R_{\mathrm{Negative}}\)</span> 向 <span class="arithmatex">\(-\infty\)</span> 取。</li>
+<li>例子：<span class="arithmatex">\(x=1+2^{-11}\)</span> 时，<code>Positive</code> 得到 <span class="arithmatex">\(\mathtt{0x3C01}\)</span>，<code>Negative</code> 得到 <span class="arithmatex">\(\mathtt{0x3C00}\)</span>。</li>
+<li>例子：<span class="arithmatex">\(x=-(1+2^{-11})\)</span> 时两个端点交换，<code>Positive</code> 得到 <span class="arithmatex">\(-1\)</span>，<code>Negative</code> 得到 <span class="arithmatex">\(-(1+2^{-10})\)</span>。</li>
+</ul>
 <p>向零舍入为：</p>
 <div class="arithmatex">\[
 \mathcal R_{\mathrm{Zero}}(x)=
@@ -862,18 +898,30 @@ x^-,&amp;x\geq0,\\
 x^+,&amp;x&lt;0.
 \end{cases}
 \]</div>
+<ul>
+<li>正数向下取，负数向上取，因此结果总是向 <span class="arithmatex">\(0\)</span> 靠近。</li>
+<li>例子：正数 <span class="arithmatex">\(1+2^{-11}\)</span> 得到 <span class="arithmatex">\(\mathtt{0x3C00}\)</span>；负数 <span class="arithmatex">\(-(1+2^{-11})\)</span> 得到 <span class="arithmatex">\(-1\)</span>。</li>
+</ul>
 <p>它等价于先对绝对值向下取可表示值，再恢复符号：</p>
 <div class="arithmatex">\[
 \mathcal R_{\mathrm{Zero}}(x)
 =\operatorname{sgn}(x)\,
 \max\{y\in\mathcal S:0\leq y\leq|x|\}.
 \]</div>
+<ul>
+<li><span class="arithmatex">\(\operatorname{sgn}(x)\)</span> 是符号函数（<span class="arithmatex">\(x&gt;0\)</span> 取 <span class="arithmatex">\(1\)</span>，<span class="arithmatex">\(x&lt;0\)</span> 取 <span class="arithmatex">\(-1\)</span>），大括号内的集合只比较绝对值。</li>
+<li>例子：<span class="arithmatex">\(|x|=1+2^{-11}\)</span> 的最大可表示下界是 <span class="arithmatex">\(1\)</span>，乘回符号即得结果。</li>
+</ul>
 <h2 id="2">2. 最近舍入与平局</h2>
 <p>最近舍入首先选择距离最近的值：</p>
 <div class="arithmatex">\[
 \mathcal R_{\mathrm{nearest}}(x)
 \in\arg\min_{y\in\mathcal S}|y-x|.
 \]</div>
+<ul>
+<li><span class="arithmatex">\(|y-x|\)</span> 是候选值与精确值的绝对距离，<span class="arithmatex">\(\arg\min\)</span> 返回使该距离最小的可表示值。</li>
+<li>只有恰好等距时才会有多个候选，此时交给下面的平局规则。</li>
+</ul>
 <p>若 <span class="arithmatex">\(x\)</span> 正好位于两个相邻可表示值的中点：</p>
 <div class="arithmatex">\[
 x=\frac{x^-+x^+}{2},
@@ -881,14 +929,59 @@ x=\frac{x^-+x^+}{2},
 <p>则需要平局规则：</p>
 <ul>
 <li><code>NearestTiesToEven</code>：选择有效数最低位为 0 的值。</li>
-<li><code>NearestTiesToAway</code>：选择绝对值更大的值。</li>
+<li>
+<p><code>NearestTiesToAway</code>：选择绝对值更大的值。</p>
+</li>
+<li>
+<p>例子：<span class="arithmatex">\(x=1+2^{-11}\)</span> 正好是 <span class="arithmatex">\(\mathtt{0x3C00}\)</span> 与 <span class="arithmatex">\(\mathtt{0x3C01}\)</span> 的中点；前者的有效数 <span class="arithmatex">\(1024\)</span> 为偶数，所以 ties-to-even 选 <span class="arithmatex">\(\mathtt{0x3C00}\)</span>，ties-to-away 选 <span class="arithmatex">\(\mathtt{0x3C01}\)</span>。</p>
+</li>
 </ul>
 <h3 id="_2">有效数截断形式</h3>
 <p>把待舍入幅度写为：</p>
 <div class="arithmatex">\[
 M=Q2^k+D,\qquad 0\leq D&lt;2^k,
 \]</div>
-<p>其中 <span class="arithmatex">\(Q\)</span> 是保留的 <span class="arithmatex">\(p\)</span> 位部分，<span class="arithmatex">\(D\)</span> 是丢弃部分。中点为 <span class="arithmatex">\(D=2^{k-1}\)</span>：</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>平方例子 <span class="arithmatex">\(M=1\,050\,625\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(M\)</span></td>
+<td>待舍入的有效数幅度（非负整数）</td>
+<td><span class="arithmatex">\(1\,050\,625\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p\)</span></td>
+<td>目标有效精度</td>
+<td><span class="arithmatex">\(11\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(Q\)</span></td>
+<td>保留的高 <span class="arithmatex">\(p\)</span> 位</td>
+<td><span class="arithmatex">\(1026\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(k\)</span></td>
+<td>需要丢弃的位数</td>
+<td><span class="arithmatex">\(10\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(D\)</span></td>
+<td>丢弃的低 <span class="arithmatex">\(k\)</span> 位</td>
+<td><span class="arithmatex">\(1\)</span></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><span class="arithmatex">\(Q\)</span> 是保留的 <span class="arithmatex">\(p\)</span> 位部分，<span class="arithmatex">\(D\)</span> 是丢弃部分。核对：<span class="arithmatex">\(1026\cdot2^{10}+1=1\,050\,624+1=M\)</span>。</li>
+<li>中点是 <span class="arithmatex">\(D=2^{k-1}\)</span>，上例中为 <span class="arithmatex">\(512\)</span>。</li>
+</ul>
+<div class="d2"><svg data-d2-version="v0.12.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 702 161" role="img" aria-label="Diagram"><svg class="d2-aec273e2b96646fc91ebdc5bd9fde786 d2-svg" width="702" height="161" viewBox="-21 -21 702 161"><rect x="-21" y="-21" width="702" height="161" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style>.d2-aec273e2b96646fc91ebdc5bd9fde786 .text-bold{font-family:d2-aec273e2b96646fc91ebdc5bd9fde786-font-bold}@font-face{font-family:d2-aec273e2b96646fc91ebdc5bd9fde786-font-bold;src:url(data:font/woff2;base64,d09GMgABAAAAAAScAAoAAAAABpQAAARUAAILhQAAAAAAAAAAAAAAAAAAAAAAAAAABmAAfAqHVIYaCyIAATYCJANABCAFNgcgg4ICAICqqqrqn1XNwsPT1KPCM6pi8YrwAndPzwj3SvfMDI/MiMyqiszKjKioqMhwD88ID3eP8HSv9Fg8HGJJz4z0yqiscoB0h4qKg3lAZmVBJFSmZwVkVEAAFGRVBlRUZkGlZ0FmVAFkAGRCVUBVRYa7W16qIBOgDsshI7MAEiohD2EQ4e2+XzHEuORxGA7DcBjEMBw+Dl8wEcxNZ4j4obIb0AGOvkpvIg+gIvUCOPBeZkgANmIGKMvnOJ6jlD8M+j8ADqDufY3726CDTpbpI1kBcPfJRh3IpRYa8phOAdBNSDQBBwJABR5HAZRBDQ5K6LAFNtSiHo2w4yACGMJ1WZ6Vcwu2V3ed8kP5gZyTV+Xf5EX5e/ma/I2ckjv05SWYuiyNDkAxQDLXOICXQg3bU0FB8nonoLIMEmT8Lq9QcBxjOlV5gUpdoFVpVYKKZ3mFfA9zuwWXh3lqhGqvx93PuVgeS2aziGcygpslJYkkcjlBYHms68K3GnbxWrmP8QJJSFK54HIJbrdwIZsFepMSSeQEMYN4tl/MuXM5kpAkllSTKdd8liWvl3bOLbE8RpmHuboEtwtBMUcSfUQjnnEnf5RIIrcoiDcziGdvMcI4gdyRXmc8AyOSJJHEPUFcNrlvS39MPueXdxjDgHjXkl1hydsksegVc7Jk3Y7ZlfpZEJczrq8Z8kpjDxEIIwwMAnw+1iVsz8/n6hTvkcQqS64g/ruPFMA5VTTV3T1X2WoK8qag6SlvDjw//+/JYCAduNE6etx/A/bJdN/ZBufpo0fbzp5uOmw5UbGrvcrqczis3nbjrgrYJ78I6y9qp/npgosh/czkxJpO4VC2beV3pA49O3joWU2K35PfpnDo1tA51GCPhnvsIw0N9pGesD2q0Q+c6TMcGCiOzYtDLVPjDq933NFybvCjyFeBl4MOrbm4aVUzWHYF+26d+ZT/fGlm/pcfNl2K/LSn6QPks1Ds8uxsbC4Uis3NzsYu9x/TREv8Hk+J75im7Fipz+Mp9UfRNCZGxny73y5/cZgfG8Nml7M1FnsrbN0GsyF0ss3xMGhr3Ouv3tFdv/O1I74jO0e/K4nHUGTUWKo3tLyv1z+otf2j3V4/8majGBlr/iza3LDXZ/mz1fNksGLTlMFN3znTbNC2Dwb69+8OBGqw4k8vhBfSw+mF8EIa1RtTyROp5EnrKcsEb5mwnsI5VmmsMhkrK42mKiP0xeHlMGg+XgDwmFaiEFEoUIhJmADU4y+skWkYMEsekf/gSZyUfZy1LZrfLXzjqZJwfwPAff+MQxjgj9C22vW69SXlCPcEHqZQAEacTnd9DVCeX69br1OO+G8vXk2vwom7AP0QdvocdnoFW6kR+6gam6kaTVSNV6gaZmJBPVXDkNVsXDpUWzU+gQq9yGfkAcbfFLWiq0IsvwEKGAF0IIL3MIpe9KMDQRzBcTgxigis2I8IhtGHy6VV/hU2ya0DAAAADA==)}.shape{shape-rendering:geometricPrecision;stroke-linejoin:round}.connection{stroke-linecap:round;stroke-linejoin:round}.d2-aec273e2b96646fc91ebdc5bd9fde786 .fill-N7{fill:#FFFFFF}.d2-aec273e2b96646fc91ebdc5bd9fde786 .stroke-B2{stroke:#0F66B7}.appendix text.text{fill:#0A0F25}</style><g class="c2lnbmlmaWNhbmRfc3BsaXQ="><g class="shape"><rect x="0" y="0" width="660" height="119" rx="10" stroke="#B6C5DE" fill="#F6F8FC" style="stroke-width:1;" /></g><text x="330" y="33" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:28px">有效数截断（M = Q·2^k + D）</text></g><g class="c2lnbmlmaWNhbmRfc3BsaXQua2VwdA=="><g class="shape"><rect x="16" y="46" width="329" height="57" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="180.5" y="72.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:15px"><tspan x="180.5" dy="0">Q 保留 11 位</tspan><tspan x="180.5" dy="17">1026</tspan></text></g><g class="c2lnbmlmaWNhbmRfc3BsaXQuZHJvcHBlZA=="><g class="shape"><rect x="345" y="46" width="299" height="57" stroke="white" fill="#FFEDC7" style="stroke-width:2;" stroke-opacity="0" /></g><text x="494.5" y="72.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:15px"><tspan x="494.5" dy="0">D 丢弃 10 位</tspan><tspan x="494.5" dy="17">1</tspan></text></g><g class="shared-border" pointer-events="none" aria-hidden="true"><rect x="16" y="46" width="628" height="57" stroke="white" fill="none" class="shape" style="stroke-width:2;" /><line x1="345" x2="345" y1="46" y2="103" stroke="white" class="shape" style="stroke-width:2;" /></g></svg></svg></div>
 <div class="arithmatex">\[
 \text{进位条件}=
 \begin{cases}
@@ -897,10 +990,17 @@ Q\text{ 为奇数},&amp;D=2^{k-1}\ \text{且 ties-to-even},\\
 \text{总是进位},&amp;D=2^{k-1}\ \text{且 ties-to-away}.
 \end{cases}
 \]</div>
+<ul>
+<li>上例 <span class="arithmatex">\(D=1&lt;512\)</span>，小于中点，所以舍去，结果为 <span class="arithmatex">\(1026\cdot2^{-10}=1+2^{-9}=\mathtt{0x3C02}\)</span>。</li>
+</ul>
 <p>若进位后 <span class="arithmatex">\(Q+1=2^p\)</span>，有效数变为 <span class="arithmatex">\(2^{p-1}\)</span>，指数增加 1：</p>
 <div class="arithmatex">\[
 2^p\cdot2^e=2^{p-1}\cdot2^{e+1}.
 \]</div>
+<ul>
+<li>左边是进位后溢出到 <span class="arithmatex">\(p+1\)</span> 位的写法，右边是重新规格化后的等价值；<span class="arithmatex">\(e\)</span> 是原来的内部指数。</li>
+<li>例子：精确值 <span class="arithmatex">\(2-2^{-11}\)</span> 位于 <span class="arithmatex">\(1.9990234375=2047\cdot2^{-10}\)</span> 与 <span class="arithmatex">\(2\)</span> 的中点，<code>Positive</code> 向 <span class="arithmatex">\(+\infty\)</span> 舍入得到 <span class="arithmatex">\(2048\cdot2^{-10}=2^{11}\cdot2^{-10}\)</span>，重新规格化为 <span class="arithmatex">\(1024\cdot2^{-9}=2\)</span>，位串是 <code>0x4000</code>。</li>
+</ul>
 <p>ARPFloat 在任意精度整数上检查这些位，不依赖本机 FPU 的全局舍入状态。</p>
 <h2 id="3">3. 默认模式与六种模式</h2>
 <table>
@@ -945,6 +1045,46 @@ Q\text{ 为奇数},&amp;D=2^{k-1}\ \text{且 ties-to-even},\\
 </tbody>
 </table>
 <p>Python <code>Semantics</code> 接受表中前五个字符串，默认是 <code>NearestTiesToEven</code>。</p>
+<p>以 FP16 的 <span class="arithmatex">\(x=1+2^{-11}\)</span>（正好是 <code>0x3C00</code> 与 <code>0x3C01</code> 的中点）为例：</p>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>结果</th>
+<th>位串</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NearestTiesToEven</code></td>
+<td><span class="arithmatex">\(1\)</span></td>
+<td><code>0x3C00</code></td>
+</tr>
+<tr>
+<td><code>NearestTiesToAway</code></td>
+<td><span class="arithmatex">\(1+2^{-10}\)</span></td>
+<td><code>0x3C01</code></td>
+</tr>
+<tr>
+<td><code>Zero</code></td>
+<td><span class="arithmatex">\(1\)</span></td>
+<td><code>0x3C00</code></td>
+</tr>
+<tr>
+<td><code>Positive</code></td>
+<td><span class="arithmatex">\(1+2^{-10}\)</span></td>
+<td><code>0x3C01</code></td>
+</tr>
+<tr>
+<td><code>Negative</code></td>
+<td><span class="arithmatex">\(1\)</span></td>
+<td><code>0x3C00</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>同一输入在不同模式下最多只差一个相邻值，但方向性模式在溢出和零附近会产生完全不同的结果。</li>
+</ul>
 <h2 id="4">4. 溢出分段定义</h2>
 <p>设目标格式最大有限正值为 <span class="arithmatex">\(L\)</span>。发生正向或负向超界时：</p>
 <div class="arithmatex">\[
@@ -956,6 +1096,41 @@ Q\text{ 为奇数},&amp;D=2^{k-1}\ \text{且 ties-to-even},\\
 -\infty,&amp;x&lt;-L\ \text{且为其他模式}.
 \end{cases}
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>FP16 取值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(L\)</span></td>
+<td>目标格式最大有限正值</td>
+<td><span class="arithmatex">\(65504\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x\)</span></td>
+<td>溢出前的精确结果</td>
+<td><span class="arithmatex">\(60000\times2=120000\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(r\)</span></td>
+<td>目标格式的舍入模式</td>
+<td><code>NearestTiesToEven</code></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(+\infty,-\infty\)</span></td>
+<td>目标格式的无穷</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>例子：<span class="arithmatex">\(x=120000&gt;L\)</span>，<code>Nearest*</code> 得到 <span class="arithmatex">\(+\infty\)</span>，<code>Zero</code> 得到 <span class="arithmatex">\(65504\)</span>。</li>
+<li>例子：<span class="arithmatex">\(x=-120000&lt;-L\)</span>，<code>Nearest*</code> 得到 <span class="arithmatex">\(-\infty\)</span>，<code>Zero</code> 得到 <span class="arithmatex">\(-65504\)</span>，<code>Positive</code> 也得到 <span class="arithmatex">\(-65504\)</span>，因为向 <span class="arithmatex">\(+\infty\)</span> 舍入的负数只能停在最接近的有限端点。</li>
+</ul>
 <p>对应矩阵：</p>
 <table>
 <thead>
@@ -1127,6 +1302,32 @@ m_+=3+1\times1=4,\qquad m_-=-3+(-1)\times1=-4.
 <div class="arithmatex">\[
 \delta=2^{e_{\mathrm{sub}}}.
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>FP16</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\delta\)</span></td>
+<td>最小正非规格化值，也是非规格化区间的均匀间距</td>
+<td><span class="arithmatex">\(2^{-24}\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(e_{\mathrm{sub}}\)</span></td>
+<td>该值的二进制指数</td>
+<td><span class="arithmatex">\(-24\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x\)</span></td>
+<td>待舍入的精确结果</td>
+<td><span class="arithmatex">\(2^{-25}\)</span></td>
+</tr>
+</tbody>
+</table>
 <p>在支持 IEEE 非规格化输出的格式中：</p>
 <div class="arithmatex">\[
 0&lt;|x|&lt;\delta
@@ -1148,28 +1349,98 @@ m_+=3+1\times1=4,\qquad m_-=-3+(-1)\times1=-4.
 \mathcal R_{\mathrm{Negative}}(x)=-\delta
 \quad(-\delta&lt;x&lt;0).
 \]</div>
+<ul>
+<li>例子：FP16 的 <span class="arithmatex">\(x=2^{-25}\)</span> 时，<code>Positive</code> 得到 <span class="arithmatex">\(2^{-24}\)</span>，<code>Zero</code> 与 <code>Negative</code> 都得到 <span class="arithmatex">\(+0\)</span>。</li>
+<li>例子：<span class="arithmatex">\(x=-2^{-25}\)</span> 时，<code>Negative</code> 得到 <span class="arithmatex">\(-2^{-24}\)</span>，<code>Positive</code> 与 <code>Zero</code> 得到 <span class="arithmatex">\(-0\)</span>。</li>
+</ul>
 <p>非规格化区间的相邻值仍满足均匀间距 <span class="arithmatex">\(\delta\)</span>；内部表示转换公式见<a href="../float/">浮点模型与 IEEE 754</a>。</p>
 <h2 id="6-mac-fma">6. 乘法、MAC 和 FMA 分别在哪里舍入</h2>
 <h3 id="_3">纯混合乘法</h3>
 <div class="arithmatex">\[
 p=\mathcal R_{P,r_P}(ab).
 \]</div>
-<p>由乘积格式 <span class="arithmatex">\(P\)</span> 的 <code>RoundingMode</code> 决定溢出和饱和。</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(a,b\)</span></td>
+<td>输入操作数</td>
+<td><span class="arithmatex">\(64,64\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(ab\)</span></td>
+<td>未舍入的精确乘积</td>
+<td><span class="arithmatex">\(4096\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(P,r_P\)</span></td>
+<td>乘积格式及其舍入模式</td>
+<td><code>Semantics(2,2,"Zero")</code></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p\)</span></td>
+<td>舍入后的乘积</td>
+<td><span class="arithmatex">\(3\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>由乘积格式 <span class="arithmatex">\(P\)</span> 的 <code>RoundingMode</code> 决定溢出和饱和；上例 <span class="arithmatex">\(L=3\)</span>，正溢出在 <code>Zero</code> 下饱和到 <span class="arithmatex">\(3\)</span>。</p>
 <h3 id="mac">非融合 MAC</h3>
 <div class="arithmatex">\[
 p=\mathcal R_{P,r_P}(ab),
 \qquad c'=\mathcal R_{C,r_C}(c+p).
 \]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(c\)</span></td>
+<td>原累加器</td>
+<td><span class="arithmatex">\(3\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p\)</span></td>
+<td>先舍入的乘积</td>
+<td><span class="arithmatex">\(1\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(C,r_C\)</span></td>
+<td>累加器格式及其舍入模式</td>
+<td><code>Semantics(2,2,"Zero")</code></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(c'\)</span></td>
+<td>累加后的结果</td>
+<td><span class="arithmatex">\(3\)</span></td>
+</tr>
+</tbody>
+</table>
 <ul>
 <li>乘积阶段由 <span class="arithmatex">\(P\)</span> 决定。</li>
-<li>最终加法阶段由 <span class="arithmatex">\(C\)</span> 决定。</li>
+<li>最终加法阶段由 <span class="arithmatex">\(C\)</span> 决定；上例 <span class="arithmatex">\(3+1=4\)</span> 在 <code>Zero</code> 下饱和到 <span class="arithmatex">\(3\)</span>。</li>
 <li>若中间乘积已经成为 Infinity，累加器的有限饱和无法将其恢复。</li>
 </ul>
 <h3 id="fma">融合 FMA</h3>
 <div class="arithmatex">\[
 c'=\mathcal R_{C,r_C}(c+ab).
 \]</div>
-<p>没有中间乘积舍入，最终溢出完全由累加器的 <code>RoundingMode</code> 决定。</p>
+<ul>
+<li><span class="arithmatex">\(c+ab\)</span> 保持精确，不产生中间的 <span class="arithmatex">\(p\)</span>；只有最后一步按 <span class="arithmatex">\(C\)</span> 的舍入模式处理。</li>
+<li>上例中 <span class="arithmatex">\(3+1\times1=4\)</span> 同样由 <span class="arithmatex">\(C\)</span> 饱和到 <span class="arithmatex">\(3\)</span>。</li>
+<li>没有中间乘积舍入，最终溢出完全由累加器的 <code>RoundingMode</code> 决定。</li>
+</ul>
 <p>双舍入与融合结果的数值反例见<a href="../mixed-precision/#5">混合精度乘法与 FMA</a>。</p>
 <h2 id="7">7. 可运行验证</h2>
 <div class="highlight"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">arpfloat</span><span class="p">::{</span><span class="n">Float</span><span class="p">,</span><span class="w"> </span><span class="n">RoundingMode</span><span class="p">,</span><span class="w"> </span><span class="n">Semantics</span><span class="p">,</span><span class="w"> </span><span class="n">FP32</span><span class="p">};</span>

@@ -384,6 +384,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="1. 内部规格化表示">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        等价位一致：表示不同，不是语义不同
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -399,7 +416,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_1" class="md-nav__link">
+  <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         解码到内部表示
@@ -660,6 +677,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="1. 内部规格化表示">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        等价位一致：表示不同，不是语义不同
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -675,7 +709,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_1" class="md-nav__link">
+  <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         解码到内部表示
@@ -856,6 +890,38 @@ f=\frac{M}{2^{p-1}},\qquad k=e+p-1,
 \qquad x=(-1)^s f2^k.
 \]</div>
 <p>因此内部 <code>exp</code> 是<strong>整数码最低位的二进制指数</strong>，不是 IEEE 的无偏指数 <span class="arithmatex">\(k\)</span>。</p>
+<h3 id="_1">等价位一致：表示不同，不是语义不同</h3>
+<p>内部指数只是改变了 <span class="arithmatex">\(2\)</span> 的幂如何分配到 <span class="arithmatex">\(M\)</span> 和 <span class="arithmatex">\(e\)</span>，并没有改变精确数值：</p>
+<div class="arithmatex">\[
+M2^e=\left(M2^{-(p-1)}\right)2^{e+p-1}=f2^k.
+\]</div>
+<p>设 <span class="arithmatex">\(D_T\)</span> 是把 IEEE 位串无损解码到内部表示，<span class="arithmatex">\(E_T\)</span> 是按目标格式舍入并编码。对于有限值、有符号零和 Infinity：</p>
+<div class="arithmatex">\[
+E_T(D_T(B))=B.
+\]</div>
+<p>对于同格式的已实现运算 <span class="arithmatex">\(\odot\)</span>，对外的位级契约是：</p>
+<div class="arithmatex">\[
+E_T\!\left(D_T(a)\odot_{\mathrm{ARP}}D_T(b)\right)
+=a\odot_{\mathrm{IEEE},T}b.
+\]</div>
+<p>也就是说，右侧的 IEEE 参考运算与左侧的 ARPFloat 运算产生相同的结果位串，包括目标格式舍入、方向性饱和和 Infinity 行为。<strong>内部表示不同不意味着结果可以偏离 IEEE。</strong></p>
+<p>混合格式运算采用同样原则，只是目标格式显式给出：</p>
+<div class="arithmatex">\[
+\operatorname{mixed\_mul}_T(a,b)
+=\mathcal R_{T,r_T}\!\left(D_A(a)\cdot D_B(b)\right).
+\]</div>
+<p>这里乘法先按解码后的精确实数值计算，再向目标 <span class="arithmatex">\(T\)</span> 舍入一次；不是先把输入近似转成 <code>f64</code>，也不是先舍入到某个内部浮点格式。</p>
+<p>这一契约通过以下测试验证：</p>
+<ul>
+<li>FP16 全部 <span class="arithmatex">\(2^{16}\)</span> 个位模式的导入/导出往返。</li>
+<li>FP32 已知位模式和随机算术测试。</li>
+<li>FP128 任意精度位串往返。</li>
+<li>混合乘法与同目标格式 <code>FMA(a,b,+0)</code> 的位级等价测试。</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">等价范围</p>
+<p>NaN 的任意原始 payload 会被规范化，因此不属于逐位 payload 保留范围。自定义非 IEEE 格式使用相同的精确计算与舍入框架，但没有对应的标准 IEEE 位编码可供比较。</p>
+</div>
 <h2 id="2-ieee-bias">2. IEEE 位字段与 bias</h2>
 <p>设 IEEE 格式的指数位数为 <span class="arithmatex">\(q\)</span>、有效精度为 <span class="arithmatex">\(p\)</span>，则：</p>
 <div class="arithmatex">\[
@@ -864,7 +930,7 @@ f=\frac{M}{2^{p-1}},\qquad k=e+p-1,
 b=2^{q-1}-1.
 \]</div>
 <p>把位串解释为三个无符号字段 <span class="arithmatex">\(S,R,F\)</span>：符号、原始指数和尾数。记 <span class="arithmatex">\(R\)</span> 的正常范围为 <span class="arithmatex">\(1\leq R\leq2^q-2\)</span>，则科学计数法指数为 <span class="arithmatex">\(k=R-b\)</span>。</p>
-<h3 id="_1">解码到内部表示</h3>
+<h3 id="_2">解码到内部表示</h3>
 <p>有限数按下式转换：</p>
 <div class="arithmatex">\[
 (s,M,e)=

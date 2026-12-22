@@ -368,7 +368,7 @@
   <a href="#exp-ieee" class="md-nav__link">
     <span class="md-ellipsis">
       
-        内部 exp 不是 IEEE 无偏指数
+        内部 exp 约定不同，但保持 IEEE 等价位一致
       
     </span>
   </a>
@@ -631,7 +631,7 @@
   <a href="#exp-ieee" class="md-nav__link">
     <span class="md-ellipsis">
       
-        内部 exp 不是 IEEE 无偏指数
+        内部 exp 约定不同，但保持 IEEE 等价位一致
       
     </span>
   </a>
@@ -772,12 +772,19 @@ x=(-1)^sM2^e,\qquad 2^{p-1}\leq M&lt;2^p,
 <li>每条纯乘法路径都严格位级等价于对应目标格式下的 <code>FMA(a,b,+0)</code>。</li>
 </ul>
 <h2 id="_4">三个容易混淆的概念</h2>
-<h3 id="exp-ieee">内部 exp 不是 IEEE 无偏指数</h3>
+<h3 id="exp-ieee">内部 exp 约定不同，但保持 IEEE 等价位一致</h3>
 <p>若科学计数法写为 <span class="arithmatex">\(f2^k\)</span>，<span class="arithmatex">\(1\leq f&lt;2\)</span>，内部表示满足：</p>
 <div class="arithmatex">\[
 e=k-p+1,\qquad M=f2^{p-1}.
 \]</div>
-<p>详细推导见<a href="float/#1">浮点模型与 IEEE 754</a>。</p>
+<p><strong>内部 <code>exp</code> 不是 IEEE 无偏指数，但这只是坐标原点不同，不代表使用了近似或非 IEEE 的计算模型。</strong> 对支持的标准格式和运算，ARPFloat 的对外契约是等价位一致：</p>
+<ul>
+<li>IEEE 位串先无损解码为精确实数，而不是先近似转换为 <code>f64</code>。</li>
+<li>加减乘和 FMA 的中间值使用任意精度整数计算，最终按目标 <code>Semantics</code> 舍入。</li>
+<li>有限值、<span class="arithmatex">\(\pm0\)</span> 和 <span class="arithmatex">\(\pm\infty\)</span> 的 IEEE 位级往返保持一致；支持运算与对应的 IEEE 参考运算结果逐位比较。</li>
+<li>唯一的编码例外是 NaN payload：类别和符号语义保留，任意原始 payload 不保证逐位保留。</li>
+</ul>
+<p>详细契约与公式见<a href="float/#1">浮点模型与 IEEE 754</a>，混合格式的单舍入定义见<a href="mixed-precision/">混合精度乘法与 FMA</a>。</p>
 <h3 id="_5">整数回绕不是浮点饱和</h3>
 <p>INT4 的 <span class="arithmatex">\(15\)</span> 回绕为 <span class="arithmatex">\(-1\)</span>，而浮点正溢出在 <code>Zero</code> 模式下饱和到最大有限值。前者是模 <span class="arithmatex">\(2^N\)</span>，后者由方向舍入决定。浮点没有独立 <code>SaturationMode</code>，完整正负溢出示例见<a href="rounding/#4">舍入和饱和</a>。</p>
 <h3 id="mac-fma">MAC 不一定等于 FMA</h3>

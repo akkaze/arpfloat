@@ -1016,11 +1016,11 @@ x=(-1)^S\cdot m\cdot 2^{e-(P-1)}
 <li>零、正负无穷、规格化数和非规格化数均支持双向转换。</li>
 </ul>
 <div class="admonition note">
-<p class="admonition-title">NaN 规范化</p>
-<p>当前内部 <code>Float</code> 不保存 NaN payload。读取任意 NaN 后再导出，会得到保留符号位的 quiet NaN；不会保证原始 payload 逐位一致。</p>
+<p class="admonition-title">NaN payload</p>
+<p>内部 <code>Float</code> 把 NaN 的小数域保存在尾数中。同一 <code>Semantics</code> 下解码再编码会逐位还原 payload，包括 signaling NaN。运算结果仍按 IEEE 规范化为 quiet NaN，不承诺继承输入 payload。</p>
 </div>
 <ul>
-<li>除 NaN payload 外，同一 <code>Semantics</code> 下的有限值、零和无穷均可逐位往返。</li>
+<li>同一 <code>Semantics</code> 下的有限值、零、无穷和 NaN payload 均可逐位往返。</li>
 </ul>
 <h2 id="2-intsemantics">2. IntSemantics：有符号与无符号整数</h2>
 <p><code>IntSemantics</code> 同时指定位宽 <span class="arithmatex">\(N\)</span> 和 <code>signed</code>。输入 <span class="arithmatex">\(x\)</span> 首先按模 <span class="arithmatex">\(2^N\)</span> 回绕：</p>

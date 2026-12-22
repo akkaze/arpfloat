@@ -713,7 +713,7 @@
 <span class="k">assert</span> <span class="n">actual</span> <span class="o">==</span> <span class="n">expected</span>
 <span class="k">assert</span> <span class="n">actual</span> <span class="o">==</span> <span class="mh">0x3FD3333333333334</span>
 </code></pre></div>
-<p>这里没有访问内部表示：像本机 <code>float</code> 一样做加法，最后只把结果导出为 IEEE 754 位串进行核对。FP16 与 FP128 没有对应的 Python 本机标量类型，但同样按各自的 IEEE 754 格式编码和舍入。NaN 的任意原始 payload 会规范化；自定义 <code>Semantics</code> 不属于上述与本机类型逐位对照的范围。</p>
+<p>这里没有访问内部表示：像本机 <code>float</code> 一样做加法，最后只把结果导出为 IEEE 754 位串进行核对。FP16 与 FP128 没有对应的 Python 本机标量类型，但同样按各自的 IEEE 754 格式编码和舍入。NaN 位串往返会保留 payload；运算结果按 IEEE 规范化为 quiet NaN。自定义 <code>Semantics</code> 不属于上述与本机类型逐位对照的范围。</p>
 <h2 id="_1">文档地图</h2>
 <table>
 <thead>
@@ -785,7 +785,7 @@
 <ul>
 <li>加减乘和 FMA 的中间值使用任意精度整数计算，只在最后舍入一次。</li>
 <li>有限值、有符号零和 Infinity 的位级往返一致，支持运算与 IEEE 参考结果逐位比较。</li>
-<li>唯一的编码例外是 NaN payload：类别和符号语义保留，任意原始 payload 不保证逐位保留。</li>
+<li>编码往返覆盖 NaN payload：同一格式解码再编码可逐位还原，包括 signaling NaN；运算结果中的 NaN 使用规范 payload。</li>
 </ul>
 <p>内部公式与解码细节见<a href="float/#1">浮点模型与 IEEE 754</a>，混合格式的单舍入定义见<a href="mixed-precision/">混合精度乘法与 FMA</a>。</p>
 <h3 id="_5">整数回绕不是浮点饱和</h3>

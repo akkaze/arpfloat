@@ -942,7 +942,7 @@ ab=(-1)^{\sigma\oplus s_b}(A M_b)2^{e_b}.
 <p>这个公共表示同时服务于纯乘法和 FMA。</p>
 <div class="admonition important">
 <p class="admonition-title">内部表示不同，但计算与 IEEE 等价位一致</p>
-<p>内部 <code>exp</code> 就是 IEEE 的无偏指数（非规格化数固定为 <span class="arithmatex">\(1-b\)</span>），隐含前导位被显式保存在整数尾数的最高位。实际流程是“<strong>IEEE 位串无损解码 → 任意精度整数精确计算 → 目标格式一次舍入</strong>”，而不是近似计算。对支持的标准格式，结果按位与对应 IEEE 参考运算比较；混合格式则与“精确实数运算后按目标格式舍入”的参考模型逐位一致。NaN payload 规范化的例外见<a href="../float/#1">浮点模型与 IEEE 754</a>。</p>
+<p>内部 <code>exp</code> 就是 IEEE 的无偏指数（非规格化数固定为 <span class="arithmatex">\(1-b\)</span>），隐含前导位被显式保存在整数尾数的最高位。实际流程是“<strong>IEEE 位串无损解码 → 任意精度整数精确计算 → 目标格式一次舍入</strong>”，而不是近似计算。对支持的标准格式，结果按位与对应 IEEE 参考运算比较；混合格式则与“精确实数运算后按目标格式舍入”的参考模型逐位一致。NaN 位串往返保留 payload，但运算结果按 IEEE 规范化为 quiet NaN，见<a href="../float/#1">浮点模型与 IEEE 754</a>。</p>
 </div>
 <h2 id="3">3. 纯乘法：目标格式一次舍入</h2>
 <p>设目标乘积格式为 <span class="arithmatex">\(P\)</span>，其舍入模式为 <span class="arithmatex">\(r_P\)</span>：</p>

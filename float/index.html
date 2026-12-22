@@ -957,7 +957,7 @@ E_T(D_T(B))=B.
 <ul>
 <li>例子：<span class="arithmatex">\(T=\mathrm{FP16}\)</span>、<span class="arithmatex">\(B=\mathtt{0x3C01}\)</span>，解码得到 <span class="arithmatex">\(1025\cdot2^{-10}\)</span>，再编码回 FP16 仍是 <code>0x3C01</code>。</li>
 <li>这条恒等式就是“位一致”的表述：解码只改布局，编码把布局还原成同一位串。</li>
-<li><span class="arithmatex">\(B\)</span> 覆盖有限值、有符号零和 Infinity；NaN payload 是下文说明的例外。</li>
+<li><span class="arithmatex">\(B\)</span> 覆盖有限值、有符号零、Infinity 和 NaN；同一格式的 NaN payload 也逐位往返。</li>
 </ul>
 <p>对于同格式的已实现运算 <span class="arithmatex">\(\odot\)</span>，对外的位级契约是：</p>
 <div class="arithmatex">\[
@@ -991,7 +991,7 @@ E_T\!\left(D_T(a)\odot_{\mathrm{ARP}}D_T(b)\right)
 <p>差分回归还覆盖两个容易出错的边界：相反符号零在加减法中的结果符号，以及最小/最大非规格化数相除。后者要求先把有效数左移对齐，同时<strong>减小</strong>内部指数，确保 <span class="arithmatex">\(M2^{e-(p-1)}\)</span> 保持不变。</p>
 <div class="admonition note">
 <p class="admonition-title">等价范围</p>
-<p>NaN 的任意原始 payload 会被规范化，因此不属于逐位 payload 保留范围。自定义非 IEEE 格式使用相同的精确计算与舍入框架，但没有对应的标准 IEEE 位编码可供比较。</p>
+<p>NaN 的位串往返逐位保留 payload；但运算结果仍会规范化为 quiet NaN，因为 IEEE 754 不规定 NaN payload 在运算中如何传播。自定义非 IEEE 格式使用相同的精确计算与舍入框架，但没有对应的标准 IEEE 位编码可供比较。</p>
 </div>
 <h2 id="2-ieee-bias">2. IEEE 位字段与 bias</h2>
 <p>设 IEEE 格式的指数位数为 <span class="arithmatex">\(q\)</span>、有效精度为 <span class="arithmatex">\(p\)</span>，则：</p>
@@ -1213,13 +1213,13 @@ F=x\cdot(-1)^S\cdot2^{b+p-2}.
 <tr>
 <td><span class="arithmatex">\(R=2^q-1,F\neq0\)</span></td>
 <td>NaN</td>
-<td>转换为内部 NaN</td>
+<td>转换为内部 NaN，<span class="arithmatex">\(F\)</span> 作为 payload 保留</td>
 </tr>
 </tbody>
 </table>
 <div class="admonition note">
 <p class="admonition-title">NaN payload</p>
-<p>内部表示不保存任意 NaN payload。NaN 读出时使用规范 payload，因此 NaN 的往返保证类别和符号语义，不保证任意原始 payload 逐位不变。有限值、零和 Infinity 的位级往返不受影响。</p>
+<p>内部表示把 NaN 的 <span class="arithmatex">\(F\)</span> 字段保存在尾数中，因此同一格式解码再编码可以逐位还原任意 payload，包括 signaling NaN。运算结果（加、乘、FMA 等）仍按 IEEE 754 规范化为 quiet NaN；payload 是否传播不属于 IEEE 的位级要求，本库不承诺运算后的 payload 与输入相同。</p>
 </div>
 <h2 id="3">3. 四种标准格式</h2>
 <p>下表同时列出 IEEE 参数和 ARPFloat 正常数的内部指数范围：</p>

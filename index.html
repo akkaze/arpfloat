@@ -698,6 +698,22 @@
 
 <h1 id="arpfloat">ARPFloat</h1>
 <p>ARPFloat 提供任意精度浮点、定宽有符号/无符号整数、IEEE 754 位级转换，以及混合精度乘法和融合乘加。Rust 核心使用 <code>no_std</code>，Python 通过 CPython 3.12+ ABI3 扩展复用同一实现。</p>
+<div class="admonition success">
+<p class="admonition-title">标准格式用起来就是 IEEE 754 浮点数</p>
+<p>使用 <code>FP16</code>、<code>FP32</code>、<code>FP64</code>、<code>FP128</code> 时，直接把数值当作对应的 IEEE 754 浮点数即可。构造、算术运算、类型转换和位串导入/导出都由库完成目标格式的舍入与特殊值处理；<strong>不需要理解、读取或换算内部 <code>exp</code>，也不需要手工模拟 IEEE 754。</strong></p>
+<p>对已支持的 FP32/FP64 加、减、乘、除、FMA 和格式转换，结果与本机 IEEE 754 <code>float</code>/<code>double</code> 逐位一致。下面的 <code>fp64</code> 示例与 Python 本机浮点得到相同的 64 位结果：</p>
+</div>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">struct</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">arpfloat</span><span class="w"> </span><span class="kn">import</span> <span class="n">fp64</span>
+
+<span class="n">native</span> <span class="o">=</span> <span class="mf">0.1</span> <span class="o">+</span> <span class="mf">0.2</span>
+<span class="n">expected</span> <span class="o">=</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">&quot;&gt;d&quot;</span><span class="p">,</span> <span class="n">native</span><span class="p">),</span> <span class="s2">&quot;big&quot;</span><span class="p">)</span>
+<span class="n">actual</span> <span class="o">=</span> <span class="p">(</span><span class="n">fp64</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span> <span class="o">+</span> <span class="n">fp64</span><span class="p">(</span><span class="mf">0.2</span><span class="p">))</span><span class="o">.</span><span class="n">to_ieee754_bits</span><span class="p">()</span>
+
+<span class="k">assert</span> <span class="n">actual</span> <span class="o">==</span> <span class="n">expected</span>
+<span class="k">assert</span> <span class="n">actual</span> <span class="o">==</span> <span class="mh">0x3FD3333333333334</span>
+</code></pre></div>
+<p>这里没有访问内部表示：像本机 <code>float</code> 一样做加法，最后只把结果导出为 IEEE 754 位串进行核对。FP16 与 FP128 没有对应的 Python 本机标量类型，但同样按各自的 IEEE 754 格式编码和舍入。NaN 的任意原始 payload 会规范化；自定义 <code>Semantics</code> 不属于上述与本机类型逐位对照的范围。</p>
 <h2 id="_1">文档地图</h2>
 <table>
 <thead>

@@ -868,6 +868,11 @@
 
 <h1 id="ieee-754">浮点模型与 IEEE 754</h1>
 <p>本页从数学上区分 <strong>IEEE 的外部位编码</strong> 与 <strong>ARPFloat 的内部任意精度表示</strong>。统一数值总览和位布局图见<a href="../numerics/">数值表示</a>。</p>
+<div class="admonition tip">
+<p class="admonition-title">使用时无需关心内部指数</p>
+<p>对使用者而言，<code>FP16</code>、<code>FP32</code>、<code>FP64</code>、<code>FP128</code> 就按对应的 IEEE 754 浮点格式使用：输入数值或 IEEE 位串，执行运算，再取结果即可。目标格式的舍入、非规格化、有符号零、Infinity 和溢出由实现处理，<strong>不需要手工计算或修正内部 <code>exp</code></strong>。</p>
+<p>下文公式只面向需要理解实现、排查位级问题或扩展数值格式的读者，不是日常使用这些类型的必要步骤。</p>
+</div>
 <h2 id="1">1. 内部规格化表示</h2>
 <p>一个有限非零 Float 写成：</p>
 <div class="arithmatex">\[

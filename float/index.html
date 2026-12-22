@@ -941,6 +941,7 @@ f=\frac{M}{2^{p-1}},\qquad k=e,
 <p>这里 <span class="arithmatex">\(f\)</span> 是科学计数法的尾数，<span class="arithmatex">\(k\)</span> 是它的指数。例子：<span class="arithmatex">\(f=1025/1024=1.0009765625\)</span>、<span class="arithmatex">\(k=0\)</span>，所以 <span class="arithmatex">\(x=f\cdot2^0=1.0009765625\)</span>。</p>
 <p>因此内部 <code>exp</code> 存放的就是 IEEE 的无偏指数；它与位串中<strong>加上偏置后</strong>的指数域相差一个偏置 <span class="arithmatex">\(b\)</span>，这个换算由解码/编码函数完成，使用者不需要参与。</p>
 <h3 id="_1">等价位一致：表示不同，不是语义不同</h3>
+<p>内部表示的差异<strong>只是实现上的选择</strong>：把符号、指数和完整有效数放进方便任意精度整数运算的布局，避免在每一步局限到固定位宽。它不是另一套数值语义，也不会改变任何对外位串——同一个值用位串表示还是用内部三元组表示，算出来的结果逐位相同。</p>
 <p>内部整数尾数只是把小数点固定在第 <span class="arithmatex">\(p-1\)</span> 位之后，并没有改变精确数值：</p>
 <div class="arithmatex">\[
 M2^{e-(p-1)}=\left(M2^{-(p-1)}\right)2^{e}=f2^k.
@@ -955,6 +956,7 @@ E_T(D_T(B))=B.
 \]</div>
 <ul>
 <li>例子：<span class="arithmatex">\(T=\mathrm{FP16}\)</span>、<span class="arithmatex">\(B=\mathtt{0x3C01}\)</span>，解码得到 <span class="arithmatex">\(1025\cdot2^{-10}\)</span>，再编码回 FP16 仍是 <code>0x3C01</code>。</li>
+<li>这条恒等式就是“位一致”的表述：解码只改布局，编码把布局还原成同一位串。</li>
 <li><span class="arithmatex">\(B\)</span> 覆盖有限值、有符号零和 Infinity；NaN payload 是下文说明的例外。</li>
 </ul>
 <p>对于同格式的已实现运算 <span class="arithmatex">\(\odot\)</span>，对外的位级契约是：</p>

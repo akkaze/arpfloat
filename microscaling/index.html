@@ -1,0 +1,1104 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="任意精度浮点、IEEE 754 位转换、定宽整数、混合精度算术与 Microscaling 量化">
+      
+      
+      
+        <link rel="canonical" href="https://akkaze.github.io/arpfloat/microscaling/">
+      
+      
+        <link rel="prev" href="../mixed-precision/">
+      
+      
+        <link rel="next" href="../rounding/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Microscaling 量化 - ARPFloat</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/mkdocs_d2_plugin.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#microscalingmx" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href=".." title="ARPFloat" class="md-header__button md-logo" aria-label="ARPFloat" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ARPFloat
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Microscaling 量化
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="amber"  aria-label="切换为深色"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换为深色" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="amber"  aria-label="切换为浅色"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换为浅色" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/akkaze/arpfloat" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    akkaze/arpfloat
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="ARPFloat" class="md-nav__button md-logo" aria-label="ARPFloat" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    ARPFloat
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/akkaze/arpfloat" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    akkaze/arpfloat
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    总览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../numerics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数值表示总览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../float/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    浮点模型与 IEEE 754
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    整数语义与乘法
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mixed-precision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    混合精度乘法与 FMA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Microscaling 量化
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Microscaling 量化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 一个块由哪些字段组成
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 元素格式与 Semantics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-scale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 自动选择共享 scale
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-quantize-dequantize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. quantize 与 dequantize
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-mxfp4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 完整的 MXFP4 数值例子
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 特殊值与边界
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rounding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    舍入和饱和
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 一个块由哪些字段组成
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 元素格式与 Semantics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-scale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 自动选择共享 scale
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-quantize-dequantize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. quantize 与 dequantize
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-mxfp4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 完整的 MXFP4 数值例子
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 特殊值与边界
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="microscalingmx">Microscaling（MX）量化</h1>
+<p>本页介绍 OCP Microscaling 的块量化：<code>MxFormat</code> 描述元素格式，<code>MxFloat</code> 保存一个量化元素，<code>MxScale</code> 保存 UE8M0 共享比例，<code>MxBlock</code> 把 32 个元素和一个共享比例组合起来。</p>
+<div class="admonition note">
+<p class="admonition-title">当前接口范围</p>
+<p>MX 接口目前由 Rust 提供，尚未暴露 Python binding。支持 MXFP8 E5M2/E4M3、MXFP6 E3M2/E2M3 和 MXFP4 E2M1；块大小固定为 32。</p>
+</div>
+<h2 id="1">1. 一个块由哪些字段组成</h2>
+<p>OCP MX 的一个块由共享比例 <span class="arithmatex">\(X\)</span> 和 32 个私有元素 <span class="arithmatex">\(P_i\)</span> 组成。反量化值为：</p>
+<div class="arithmatex">\[
+\hat v_i=X\cdot P_i,\qquad i=1,\ldots,32.
+\]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(v_i\)</span></td>
+<td>量化前的第 <span class="arithmatex">\(i\)</span> 个输入值</td>
+<td><span class="arithmatex">\(v_5=3\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\hat v_i\)</span></td>
+<td>反量化后的近似值</td>
+<td><span class="arithmatex">\(\hat v_5=3\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(X\)</span></td>
+<td>全块共享的 UE8M0 比例</td>
+<td><span class="arithmatex">\(X=2^{-1}=0.5\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(P_i\)</span></td>
+<td>第 <span class="arithmatex">\(i\)</span> 个私有元素解码后的值</td>
+<td><span class="arithmatex">\(P_5=6\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(i\)</span></td>
+<td>块内元素下标</td>
+<td><span class="arithmatex">\(1\leq i\leq32\)</span></td>
+</tr>
+</tbody>
+</table>
+<div class="d2"><svg data-d2-version="v0.12.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 2420 164" role="img" aria-label="Diagram"><svg class="d2-7e572731fbf043998d8ae6da77e1b9e1 d2-svg" width="2420" height="164" viewBox="-21 -21 2420 164"><rect x="-21" y="-21" width="2420" height="164" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style>.d2-7e572731fbf043998d8ae6da77e1b9e1 .text-bold{font-family:d2-7e572731fbf043998d8ae6da77e1b9e1-font-bold}@font-face{font-family:d2-7e572731fbf043998d8ae6da77e1b9e1-font-bold;src:url(data:font/woff2;base64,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)}.shape{shape-rendering:geometricPrecision;stroke-linejoin:round}.connection{stroke-linecap:round;stroke-linejoin:round}.d2-7e572731fbf043998d8ae6da77e1b9e1 .fill-N7{fill:#FFFFFF}.d2-7e572731fbf043998d8ae6da77e1b9e1 .stroke-B2{stroke:#0F66B7}.appendix text.text{fill:#0A0F25}</style><g class="bXhfYmxvY2tfbGF5b3V0"><g class="shape"><rect x="0" y="0" width="2378" height="122" rx="10" stroke="#B6C5DE" fill="#F6F8FC" style="stroke-width:1;" /></g><text x="1189" y="33" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:28px">MxBlock</text></g><g class="bXhfYmxvY2tfbGF5b3V0LnNjYWxl"><g class="shape"><rect x="16" y="46" width="138" height="60" stroke="white" fill="#FFEDC7" style="stroke-width:2;" stroke-opacity="0" /></g><text x="85" y="73.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:16px"><tspan x="85" dy="0">X</tspan><tspan x="85" dy="18.5">UE8M0，8 bits</tspan></text></g><g class="bXhfYmxvY2tfbGF5b3V0LmVsZW1lbnRz"><g class="shape"><rect x="154" y="46" width="2208" height="60" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="1258" y="73.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:16px"><tspan x="1258" dy="0">P0  P1  P2  …  P31</tspan><tspan x="1258" dy="18.5">32 个 MxFloat，每个 d bits</tspan></text></g><g class="shared-border" pointer-events="none" aria-hidden="true"><rect x="16" y="46" width="2346" height="60" stroke="white" fill="none" class="shape" style="stroke-width:2;" /><line x1="154" x2="154" y1="46" y2="106" stroke="white" class="shape" style="stroke-width:2;" /></g></svg></svg></div>
+<ul>
+<li>scale 只保存一次，不复制到每个元素中。</li>
+<li>五种元素格式的 <span class="arithmatex">\(d\)</span> 分别为 8、8、6、6、4；一个 MXFP4 块共 <span class="arithmatex">\(8+32\times4=136\)</span> 位。</li>
+<li><code>MxFloat</code> 保存原始位串，因此不会把 FP4/FP6 的非 IEEE 编码误当成 IEEE 浮点数。</li>
+</ul>
+<h2 id="2-semantics">2. 元素格式与 Semantics</h2>
+<p><code>MxFormat</code> 是元素格式描述符；<code>format.semantics()</code> 返回对应的指数位宽、有效精度和默认舍入模式。</p>
+<table>
+<thead>
+<tr>
+<th><code>MxFormat</code></th>
+<th style="text-align: right;">位宽 <span class="arithmatex">\(d\)</span></th>
+<th style="text-align: right;">指数位宽</th>
+<th style="text-align: right;">有效精度</th>
+<th style="text-align: right;">最大指数 <span class="arithmatex">\(e_{\max}\)</span></th>
+<th style="text-align: right;">最大有限值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Fp8E5M2</code></td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">57344</td>
+</tr>
+<tr>
+<td><code>Fp8E4M3</code></td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">448</td>
+</tr>
+<tr>
+<td><code>Fp6E3M2</code></td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">28</td>
+</tr>
+<tr>
+<td><code>Fp6E2M3</code></td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">7.5</td>
+</tr>
+<tr>
+<td><code>Fp4E2M1</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">6</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><span class="arithmatex">\(e_{\max}\)</span> 是 scale 选择使用的最大正常指数，不等于指数域的无符号最大值。</li>
+<li>E4M3 的 <span class="arithmatex">\(e_{\max}=8\)</span>：指数域全 1 时仍有有限值，只有最大非符号编码表示 NaN。</li>
+<li><code>Semantics</code> 不保存 scale；scale 是每块数据的运行时量化值，而不是元素格式参数。</li>
+</ul>
+<p>MXFP4 E2M1 的 <span class="arithmatex">\(1.5\)</span> 编码为 <code>0x3</code>：</p>
+<div class="d2"><svg data-d2-version="v0.12.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 562 164" role="img" aria-label="Diagram"><svg class="d2-848fa913c0cd4f47a0452b4029377dd8 d2-svg" width="562" height="164" viewBox="-21 -21 562 164"><rect x="-21" y="-21" width="562" height="164" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style>.d2-848fa913c0cd4f47a0452b4029377dd8 .text-bold{font-family:d2-848fa913c0cd4f47a0452b4029377dd8-font-bold}@font-face{font-family:d2-848fa913c0cd4f47a0452b4029377dd8-font-bold;src:url(data:font/woff2;base64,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)}.shape{shape-rendering:geometricPrecision;stroke-linejoin:round}.connection{stroke-linecap:round;stroke-linejoin:round}.d2-848fa913c0cd4f47a0452b4029377dd8 .fill-N7{fill:#FFFFFF}.d2-848fa913c0cd4f47a0452b4029377dd8 .stroke-B2{stroke:#0F66B7}.appendix text.text{fill:#0A0F25}</style><g class="bXhmcDRfb25lX3BvaW50X2ZpdmU="><g class="shape"><rect x="0" y="0" width="520" height="122" rx="10" stroke="#B6C5DE" fill="#F6F8FC" style="stroke-width:1;" /></g><text x="260" y="33" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:28px">MXFP4 E2M1 元素 0x3</text></g><g class="bXhmcDRfb25lX3BvaW50X2ZpdmUuc2lnbg=="><g class="shape"><rect x="16" y="46" width="122" height="60" stroke="white" fill="#C8D2FF" style="stroke-width:2;" stroke-opacity="0" /></g><text x="77" y="73.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:16px"><tspan x="77" dy="0">S=0</tspan><tspan x="77" dy="18.5">1 bit</tspan></text></g><g class="bXhmcDRfb25lX3BvaW50X2ZpdmUuZXhwb25lbnQ="><g class="shape"><rect x="138" y="46" width="244" height="60" stroke="white" fill="#FFEDC7" style="stroke-width:2;" stroke-opacity="0" /></g><text x="260" y="73.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:16px"><tspan x="260" dy="0">E=01</tspan><tspan x="260" dy="18.5">2 bits</tspan></text></g><g class="bXhmcDRfb25lX3BvaW50X2ZpdmUubWFudGlzc2E="><g class="shape"><rect x="382" y="46" width="122" height="60" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="443" y="73.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:16px"><tspan x="443" dy="0">M=1</tspan><tspan x="443" dy="18.5">1 bit</tspan></text></g><g class="shared-border" pointer-events="none" aria-hidden="true"><rect x="16" y="46" width="488" height="60" stroke="white" fill="none" class="shape" style="stroke-width:2;" /><line x1="138" x2="138" y1="46" y2="106" stroke="white" class="shape" style="stroke-width:2;" /><line x1="382" x2="382" y1="46" y2="106" stroke="white" class="shape" style="stroke-width:2;" /></g></svg></svg></div>
+<p>规格化元素的解码公式是：</p>
+<div class="arithmatex">\[
+P=(-1)^S2^{E-b}\left(1+\frac{M}{2^m}\right).
+\]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th><code>0x3</code> 的取值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(S\)</span></td>
+<td>符号位</td>
+<td><span class="arithmatex">\(0\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(E\)</span></td>
+<td>无符号指数域</td>
+<td><span class="arithmatex">\(1\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(b\)</span></td>
+<td>指数偏置，E2M1 为 <span class="arithmatex">\(1\)</span></td>
+<td><span class="arithmatex">\(1\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(m\)</span></td>
+<td>小数位数，E2M1 为 <span class="arithmatex">\(1\)</span></td>
+<td><span class="arithmatex">\(1\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(M\)</span></td>
+<td>小数域的整数值</td>
+<td><span class="arithmatex">\(1\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(P\)</span></td>
+<td>解码后的元素值</td>
+<td><span class="arithmatex">\(1.5\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>代入得到 <span class="arithmatex">\(P=2^{1-1}(1+1/2)=1.5\)</span>。</p>
+<h2 id="3-scale">3. 自动选择共享 scale</h2>
+<p>设块内最大绝对值为 <span class="arithmatex">\(a\)</span>，元素格式最大指数为 <span class="arithmatex">\(e_{\max}\)</span>：</p>
+<div class="arithmatex">\[
+a=\max_{1\leq i\leq32}|v_i|,
+\qquad
+s=\left\lfloor\log_2a\right\rfloor-e_{\max}.
+\]</div>
+<ul>
+<li><span class="arithmatex">\(a\)</span> 是非负的块内最大幅度。</li>
+<li><span class="arithmatex">\(s\)</span> 是尚未考虑 UE8M0 范围的 scale 指数。</li>
+<li><span class="arithmatex">\(\lfloor\cdot\rfloor\)</span> 表示向下取整，因此 scale 始终取 2 的整数次幂。</li>
+<li>当前实现使用规范默认的 <code>expAdj = 0</code>，不额外把 scale 提高一倍。</li>
+</ul>
+<p>本实现的完整选择规则为：</p>
+<div class="arithmatex">\[
+X=
+\begin{cases}
+2^0,&amp;a=0,\\[2pt]
+\mathrm{NaN},&amp;\text{任一输入为 NaN 或 }\pm\infty,\\[2pt]
+2^{127},&amp;s&gt;127,\\[2pt]
+2^{-127},&amp;s&lt;-127,\\[2pt]
+2^s,&amp;\text{其他情况}.
+\end{cases}
+\]</div>
+<ul>
+<li>全零块选择 <span class="arithmatex">\(X=1\)</span>，这是规范允许的非 NaN 实现选择。</li>
+<li>scale 上溢饱和到 <span class="arithmatex">\(2^{127}\)</span>，属于规范允许的 implementation-defined 行为；下溢按规范钳到 <span class="arithmatex">\(2^{-127}\)</span>。</li>
+<li>任一输入为 NaN 或 Infinity 时，整个块使用 NaN scale，反量化的 32 个结果全为 NaN。</li>
+</ul>
+<p>UE8M0 的数值为：</p>
+<div class="arithmatex">\[
+X=2^{x-127},\qquad 0\leq x\leq254.
+\]</div>
+<p>其中 <span class="arithmatex">\(x\)</span> 是 8 位 scale 位串的无符号整数值；<span class="arithmatex">\(x=255\)</span> 保留给 NaN，UE8M0 没有符号位和零编码。</p>
+<h2 id="4-quantize-dequantize">4. quantize 与 dequantize</h2>
+<p>自动量化先选择 scale，再逐元素执行：</p>
+<div class="arithmatex">\[
+q_i=\operatorname{encode}_F\!\left(\frac{v_i}{X}\right),
+\qquad
+P_i=\operatorname{decode}_F(q_i).
+\]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(F\)</span></td>
+<td>选定的 <code>MxFormat</code></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(q_i\)</span></td>
+<td>保存到 <code>MxBlock</code> 的原始元素位串</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(v_i/X\)</span></td>
+<td>共享 scale 归一化后的输入</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\operatorname{encode}_F\)</span></td>
+<td>roundTiesToEven 编码；超出范围时按格式规则饱和</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\operatorname{decode}_F\)</span></td>
+<td>把量化位串精确解码为元素值</td>
+</tr>
+</tbody>
+</table>
+<p>反量化执行 <span class="arithmatex">\(\hat v_i=X P_i\)</span>。MXFP8/6/4 元素与 UE8M0 的乘积都能由 FP64 精确表示，所以这一反量化步骤不增加舍入误差。</p>
+<div class="highlight"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">arpfloat</span><span class="p">::{</span><span class="n">MxBlock</span><span class="p">,</span><span class="w"> </span><span class="n">MxFormat</span><span class="p">,</span><span class="w"> </span><span class="n">MxScale</span><span class="p">,</span><span class="w"> </span><span class="n">MX_BLOCK_SIZE</span><span class="p">};</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mf">0.0</span><span class="p">;</span><span class="w"> </span><span class="n">MX_BLOCK_SIZE</span><span class="p">];</span>
+<span class="n">values</span><span class="p">[</span><span class="o">..</span><span class="mi">5</span><span class="p">].</span><span class="n">copy_from_slice</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mf">3.0</span><span class="p">]);</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="n">block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MxBlock</span><span class="p">::</span><span class="n">quantize</span><span class="p">(</span><span class="o">&amp;</span><span class="n">values</span><span class="p">,</span><span class="w"> </span><span class="n">MxFormat</span><span class="p">::</span><span class="n">Fp4E2M1</span><span class="p">);</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">block</span><span class="p">.</span><span class="n">scale</span><span class="p">().</span><span class="n">bits</span><span class="p">(),</span><span class="w"> </span><span class="mh">0x7e</span><span class="p">);</span><span class="w"> </span><span class="c1">// X = 2^-1</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="o">&amp;</span><span class="n">block</span><span class="p">.</span><span class="n">element_bits</span><span class="p">()[</span><span class="o">..</span><span class="mi">5</span><span class="p">],</span><span class="w"> </span><span class="o">&amp;</span><span class="p">[</span><span class="mh">0x0</span><span class="p">,</span><span class="w"> </span><span class="mh">0x2</span><span class="p">,</span><span class="w"> </span><span class="mh">0x4</span><span class="p">,</span><span class="w"> </span><span class="mh">0xe</span><span class="p">,</span><span class="w"> </span><span class="mh">0x7</span><span class="p">]);</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="n">decoded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">.</span><span class="n">dequantize</span><span class="p">();</span>
+<span class="k">for</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="mi">0</span><span class="o">..</span><span class="n">MX_BLOCK_SIZE</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">decoded</span><span class="p">[</span><span class="n">index</span><span class="p">].</span><span class="n">as_f64</span><span class="p">(),</span><span class="w"> </span><span class="n">values</span><span class="p">[</span><span class="n">index</span><span class="p">]);</span>
+<span class="p">}</span>
+
+<span class="c1">// 也可以显式指定 scale，而不是自动选择。</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">fixed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MxBlock</span><span class="p">::</span><span class="n">quantize_with_scale</span><span class="p">(</span>
+<span class="w">    </span><span class="o">&amp;</span><span class="n">values</span><span class="p">,</span>
+<span class="w">    </span><span class="n">MxFormat</span><span class="p">::</span><span class="n">Fp4E2M1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">MxScale</span><span class="p">::</span><span class="n">ONE</span><span class="p">,</span>
+<span class="p">);</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">fixed</span><span class="p">.</span><span class="n">scale</span><span class="p">(),</span><span class="w"> </span><span class="n">MxScale</span><span class="p">::</span><span class="n">ONE</span><span class="p">);</span>
+</code></pre></div>
+<p>已有量化位串可以直接构造块：</p>
+<div class="highlight"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">arpfloat</span><span class="p">::{</span><span class="n">MxBlock</span><span class="p">,</span><span class="w"> </span><span class="n">MxFormat</span><span class="p">,</span><span class="w"> </span><span class="n">MxScale</span><span class="p">};</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">bits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="k">u8</span><span class="p">;</span><span class="w"> </span><span class="mi">32</span><span class="p">];</span>
+<span class="n">bits</span><span class="p">[</span><span class="o">..</span><span class="mi">2</span><span class="p">].</span><span class="n">copy_from_slice</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="mh">0x3</span><span class="p">,</span><span class="w"> </span><span class="mh">0x5</span><span class="p">]);</span><span class="w"> </span><span class="c1">// FP4 的 1.5 和 3.0</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MxBlock</span><span class="p">::</span><span class="n">from_bits</span><span class="p">(</span>
+<span class="w">    </span><span class="n">MxScale</span><span class="p">::</span><span class="n">ONE</span><span class="p">,</span>
+<span class="w">    </span><span class="n">MxFormat</span><span class="p">::</span><span class="n">Fp4E2M1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">bits</span><span class="p">,</span>
+<span class="p">);</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">block</span><span class="p">.</span><span class="n">dequantize</span><span class="p">()[</span><span class="mi">0</span><span class="p">].</span><span class="n">as_f64</span><span class="p">(),</span><span class="w"> </span><span class="mf">1.5</span><span class="p">);</span>
+<span class="fm">assert_eq!</span><span class="p">(</span><span class="n">block</span><span class="p">.</span><span class="n">dequantize</span><span class="p">()[</span><span class="mi">1</span><span class="p">].</span><span class="n">as_f64</span><span class="p">(),</span><span class="w"> </span><span class="mf">3.0</span><span class="p">);</span>
+</code></pre></div>
+<h2 id="5-mxfp4">5. 完整的 MXFP4 数值例子</h2>
+<p>取前五个输入为 <span class="arithmatex">\([0,0.5,1,-2,3]\)</span>，其余 27 个为零：</p>
+<div class="arithmatex">\[
+a=3,\qquad \lfloor\log_2 3\rfloor=1,\qquad
+s=1-2=-1,\qquad X=2^{-1}.
+\]</div>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">输入 <span class="arithmatex">\(v_i\)</span></th>
+<th style="text-align: right;">归一化 <span class="arithmatex">\(v_i/X\)</span></th>
+<th style="text-align: right;">元素位串 <span class="arithmatex">\(q_i\)</span></th>
+<th style="text-align: right;">反量化 <span class="arithmatex">\(\hat v_i\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;"><code>0x0</code></td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">0.5</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;"><code>0x2</code></td>
+<td style="text-align: right;">0.5</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;"><code>0x4</code></td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td style="text-align: right;">-2</td>
+<td style="text-align: right;">-4</td>
+<td style="text-align: right;"><code>0xE</code></td>
+<td style="text-align: right;">-2</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;"><code>0x7</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>0xE</code> 的符号位为 1，数值部分 <code>0x6</code> 表示 4，所以元素值为 <span class="arithmatex">\(-4\)</span>。</li>
+<li>本例所有值都能精确表示；一般情况下，归一化和元素舍入仍可能产生量化误差。</li>
+</ul>
+<div class="d2"><svg data-d2-version="v0.12.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 802 159" role="img" aria-label="Diagram"><svg class="d2-dd73f6ea9e524c6eaaf04004c0ef02b3 d2-svg" width="802" height="159" viewBox="-21 -21 802 159"><rect x="-21" y="-21" width="802" height="159" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style>.d2-dd73f6ea9e524c6eaaf04004c0ef02b3 .text-bold{font-family:d2-dd73f6ea9e524c6eaaf04004c0ef02b3-font-bold}@font-face{font-family:d2-dd73f6ea9e524c6eaaf04004c0ef02b3-font-bold;src:url(data:font/woff2;base64,d09GMgABAAAAAAU0AAoAAAAAB5AAAATsAAILhQAAAAAAAAAAAAAAAAAAAAAAAAAABmAAfAqJQIcpCygAATYCJANKBCAFNgcgA88CAICqqqrqn1XN3MPT1D3CMwIqM5aMKvcoT0/3zMglwjPTKzMjMiNjy8iq8HCPSAuzSLcIr/KMikjPNTIiPCsys7wAwqEi8+AeUJEJEFnpEQG5VEAUZAVUZVZVZhRkRUFmFhRkAWRWQUJCZaZ7WEABZMJSBVCVBVC5FEBmZSVAhcHTe/u3XqnHegWHhwkOh/VeDIfDYTgcTgjTUx1nY6XYQQM4upBehA6gMdoE4C0/fSEBFBMnQFkax/Ecpfw7oP8C4ABL8/rKci8ssGgafaTpAW6azLaAnEyhIE/oIACLQnoTcCAAjOCxB0A2zOBggAWLsQTFcKMU1fDAhybs0zStaDRfhuUoRZVtjdp97TftvjatqVpSu6Rd0L7RzmoD9eUlWFZYYjuAHIAoALk9j+hMCq7DlCga9fYnN55oGgiv13OcUbCYDLm5RrMpX2AWY366keeZLoPfwiRJEGUmu4SiJllq40SmM8EIBgEmsPc6kunY5qGvc9jI+TyF8QKJqmqeIIqCJAlDqRTAdCyeSqE3mRQEcCxOojcEgSl+1jikTLPLrGmzIA2fyxUSX2WLTJFY49CZHDbyZZ7MxEZBGj6bKyS+yBaDsSkSVVk8hd6kFP9eJdGpy0LsYhK9qUuMME4gV9U1jGdgRFVVEr0lxK47pCsqjhFC3+mrjEFhJKrmtWPkZmIkCqMMAhpjU2vl8RSL3ybRW0JswiEpJgjiBRZPpdCbTG6NXStM3WTxKyR6uSk2NfVRYhZPOcXhn4XY9aT4eSM0+T9nqqrKRmJCMplMio2xWyR6m8VvovcXmTAoxATfYOag3z9mr3UEeUfQ8Yx3Bl4m/tofDHwbmKzt6m6ZhKc/EdF9ePf9ux9nRODpH4kYjj2IPPgfnv5PQtaR/OP8cdNIu/VU/6HHFn2dwbuEXz7c/KK++YVrmF+b5tXXWR7D03+vJmyvUry1VcHuJVX1dxpq9oVc/5VUgk3UjZeMvXHg09Yb/NmKo64Dxz+rOL9hrKxvcssd/kzDeEkf0o+Rj/4+scg76B/kw7lhqzcxMJN4cmJp/cSOCb5v9UF7PdJYe2R8dDQy1t4eGRsdjYy3deaE57TI8hylMye7c64iy3NbwqjuiXX0KKs25GXt5Ht6MF/01UYiVaHFS+EsaN/vrbsfLK5c11K03F+6YvVuZfeKrok5vRGcTDu09TXeZ+Inj/5adCSR1fbHBxPdG/dsTOA5q9vhEtc3/1RhcxQdKVrWWTjP88N65+yyUOSh8F663e13uqXK6rLWbS5k2nIKi2a9uc9qvbey+GH+stJdZZWxjp6aY+GainVK4d1a+en2ea8PFkh040BNQX7D9kBb+apAwIWTum3W01VDaxryI9/5V5aX77UdyBjgmnGU2W0LHDa73eZYYMPCa6HnIVhfCV0PgdqRiTD0yEQ/UAYUYJQ8Iv+AAKDs4OHfG0rfzih5ZiDcnwAw3XKqb0+J77QvXTnjnvnRsIt7ipOC0Qi6/BVueuYxYEjMuGfchl0sT5wpk56DD9cAaoOHGuGhL+GhIjzUDUYp0qkZ86kZ1dSMV6kZWdSMudQMJzWjkBSilNRiETWjAAX1pczCYRjRijRGbuA8TiMXQea5oy8/C3rYAGxCB/aiC61owyYEsRvd8KELHViMcnRgJ96FlhyAdgPFPlUAAAAAAIAB)}.shape{shape-rendering:geometricPrecision;stroke-linejoin:round}.connection{stroke-linecap:round;stroke-linejoin:round}.d2-dd73f6ea9e524c6eaaf04004c0ef02b3 .fill-N7{fill:#FFFFFF}.d2-dd73f6ea9e524c6eaaf04004c0ef02b3 .stroke-B2{stroke:#0F66B7}.appendix text.text{fill:#0A0F25}</style><g class="bXhmcDRfcXVhbnRpemVkX2V4YW1wbGU="><g class="shape"><rect x="0" y="0" width="760" height="117" rx="10" stroke="#B6C5DE" fill="#F6F8FC" style="stroke-width:1;" /></g><text x="380" y="33" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:28px">MXFP4 量化块（前五个元素）</text></g><g class="bXhmcDRfcXVhbnRpemVkX2V4YW1wbGUuc2NhbGU="><g class="shape"><rect x="16" y="46" width="132" height="55" stroke="white" fill="#FFEDC7" style="stroke-width:2;" stroke-opacity="0" /></g><text x="82" y="71.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:14px"><tspan x="82" dy="0">X=0x7E</tspan><tspan x="82" dy="16">0.5</tspan></text></g><g class="bXhmcDRfcXVhbnRpemVkX2V4YW1wbGUucDA="><g class="shape"><rect x="148" y="46" width="67" height="55" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="181.5" y="71.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:14px"><tspan x="181.5" dy="0">0x0</tspan><tspan x="181.5" dy="16">0</tspan></text></g><g class="bXhmcDRfcXVhbnRpemVkX2V4YW1wbGUucDE="><g class="shape"><rect x="215" y="46" width="66" height="55" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="248" y="71.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:14px"><tspan x="248" dy="0">0x2</tspan><tspan x="248" dy="16">1</tspan></text></g><g class="bXhmcDRfcXVhbnRpemVkX2V4YW1wbGUucDI="><g class="shape"><rect x="281" y="46" width="66" height="55" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="314" y="71.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:14px"><tspan x="314" dy="0">0x4</tspan><tspan x="314" dy="16">2</tspan></text></g><g class="bXhmcDRfcXVhbnRpemVkX2V4YW1wbGUucDM="><g class="shape"><rect x="347" y="46" width="66" height="55" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="380" y="71.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:14px"><tspan x="380" dy="0">0xE</tspan><tspan x="380" dy="16">-4</tspan></text></g><g class="bXhmcDRfcXVhbnRpemVkX2V4YW1wbGUucDQ="><g class="shape"><rect x="413" y="46" width="66" height="55" stroke="white" fill="#BCF3E3" style="stroke-width:2;" stroke-opacity="0" /></g><text x="446" y="71.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:14px"><tspan x="446" dy="0">0x7</tspan><tspan x="446" dy="16">6</tspan></text></g><g class="bXhmcDRfcXVhbnRpemVkX2V4YW1wbGUucmVzdA=="><g class="shape"><rect x="479" y="46" width="265" height="55" stroke="white" fill="#E6EFFF" style="stroke-width:2;" stroke-opacity="0" /></g><text x="611.5" y="71.5" fill="#263E63" class="text-bold" style="text-anchor:middle;font-size:14px"><tspan x="611.5" dy="0">其余 27 个元素</tspan><tspan x="611.5" dy="16">0x0</tspan></text></g><g class="shared-border" pointer-events="none" aria-hidden="true"><rect x="16" y="46" width="728" height="55" stroke="white" fill="none" class="shape" style="stroke-width:2;" /><line x1="148" x2="148" y1="46" y2="101" stroke="white" class="shape" style="stroke-width:2;" /><line x1="215" x2="215" y1="46" y2="101" stroke="white" class="shape" style="stroke-width:2;" /><line x1="281" x2="281" y1="46" y2="101" stroke="white" class="shape" style="stroke-width:2;" /><line x1="347" x2="347" y1="46" y2="101" stroke="white" class="shape" style="stroke-width:2;" /><line x1="413" x2="413" y1="46" y2="101" stroke="white" class="shape" style="stroke-width:2;" /><line x1="479" x2="479" y1="46" y2="101" stroke="white" class="shape" style="stroke-width:2;" /></g></svg></svg></div>
+<h2 id="6">6. 特殊值与边界</h2>
+<table>
+<thead>
+<tr>
+<th>情况</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全零输入</td>
+<td>自动选择 <span class="arithmatex">\(X=1\)</span>，零及其符号保留</td>
+</tr>
+<tr>
+<td>任一输入为 NaN 或 Infinity</td>
+<td>scale 为 NaN，反量化结果全为 NaN</td>
+</tr>
+<tr>
+<td>scale 指数大于 127</td>
+<td>本实现饱和到 <span class="arithmatex">\(2^{127}\)</span></td>
+</tr>
+<tr>
+<td>归一化后超过元素最大值</td>
+<td>饱和到该格式的最大有限幅度，保留符号</td>
+</tr>
+<tr>
+<td>E5M2 元素 Infinity/NaN</td>
+<td>按 FP8 E5M2 规则解码</td>
+</tr>
+<tr>
+<td>E4M3 元素 NaN</td>
+<td>识别其专用 NaN 编码</td>
+</tr>
+<tr>
+<td>FP6/FP4 元素特殊值</td>
+<td>没有保留的 Infinity/NaN 编码</td>
+</tr>
+<tr>
+<td>scale 为 NaN</td>
+<td>忽略所有元素编码，32 个反量化结果均为 NaN</td>
+</tr>
+</tbody>
+</table>
+<p>规范依据：<a href="https://www.opencompute.org/wp-content/uploads/2026/10/OCP_MicroXcaling_Spec_v1.1.0.pdf">OCP Microscaling（MX）Specification v1.1</a>，主要是第 5.1 节和第 6.3 节。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

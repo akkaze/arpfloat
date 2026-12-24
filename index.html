@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="任意精度浮点、IEEE 754 位转换、定宽整数与混合精度乘法及乘加">
+        <meta name="description" content="任意精度浮点、IEEE 754 位转换、定宽整数、混合精度算术与 Microscaling 量化">
       
       
       
@@ -536,6 +536,33 @@
   
   
     <li class="md-nav__item">
+      <a href="microscaling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Microscaling 量化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="rounding/" class="md-nav__link">
         
   
@@ -697,7 +724,7 @@
 
 
 <h1 id="arpfloat">ARPFloat</h1>
-<p>ARPFloat 提供任意精度浮点、定宽有符号/无符号整数、IEEE 754 位级转换，以及混合精度乘法和融合乘加。Rust 核心使用 <code>no_std</code>，Python 通过 CPython 3.12+ ABI3 扩展复用同一实现。</p>
+<p>ARPFloat 提供任意精度浮点、定宽有符号/无符号整数、IEEE 754 位级转换、混合精度乘法和融合乘加，以及 OCP Microscaling（MX）块量化。Rust 核心使用 <code>no_std</code>，Python 通过 CPython 3.12+ ABI3 扩展复用浮点、整数和混合精度实现。</p>
 <div class="admonition success">
 <p class="admonition-title">标准格式用起来就是 IEEE 754 浮点数</p>
 <p>使用 <code>FP16</code>、<code>FP32</code>、<code>FP64</code>、<code>FP128</code> 时，直接把数值当作对应的 IEEE 754 浮点数即可。构造、算术运算、类型转换和位串导入/导出都由库完成目标格式的舍入与特殊值处理；<strong>不需要理解、读取或换算内部 <code>exp</code>，也不需要手工模拟 IEEE 754。</strong></p>
@@ -740,12 +767,16 @@
 <td>四个独立关联类型、精确乘积、单舍入和双舍入反例</td>
 </tr>
 <tr>
+<td><a href="microscaling/">Microscaling 量化</a></td>
+<td>MXFP8/6/4、UE8M0、共享 scale 选择、quantize/dequantize</td>
+</tr>
+<tr>
 <td><a href="rounding/">舍入和饱和</a></td>
 <td>最近/方向舍入、平局规则、溢出分段定义和饱和矩阵</td>
 </tr>
 </tbody>
 </table>
-<p>建议按“浮点 → 整数 → 混合精度 → 舍入”的顺序阅读；如果只想运行示例，可以直接从下方快速开始。</p>
+<p>建议按“浮点 → 整数 → 混合精度 → Microscaling → 舍入”的顺序阅读；如果只想运行示例，可以直接从下方快速开始。</p>
 <h2 id="_2">统一的数值模型</h2>
 <p>对外只有两件事需要记住：</p>
 <ul>
@@ -812,7 +843,7 @@ python<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w">
 mkdocs<span class="w"> </span>build<span class="w"> </span>--strict
 </code></pre></div>
 <ul>
-<li>Rust 测试覆盖 FP16 全位模式、任意精度整数、四个独立关联类型、零初始化 MAC 和完整舍入饱和矩阵。</li>
+<li>Rust 测试覆盖 FP16 全位模式、任意精度整数、四个独立关联类型、零初始化 MAC、完整舍入饱和矩阵，以及 MX 元素往返、scale 选择和块量化边界。</li>
 <li>Python 测试按 IEEE、整数、混合精度和舍入四个领域组织，并在 CPython 3.12–3.15 验证同一 ABI3 wheel。</li>
 <li>文档公式由 MathJax 渲染，位布局和结构图使用 D2。</li>
 </ul>
